@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <title>リンク集</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      background-color: #f8fafc;
+      padding: 24px;
+      margin: 0;
+    }
+    .card-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: flex-start;
+    }
+    .card {
+      background-color: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 20px;
+      width: 300px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .card-title {
+      margin: 0 0 8px;
+      font-size: 18px;
+      font-weight: bold;
+      color: #0f172a;
+    }
+    .card-desc {
+      margin: 0;
+      font-size: 14px;
+      color: #475569;
+      line-height: 1.5;
+      white-space: pre-line;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    .btn-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .go-btn {
+      padding: 10px 16px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+      background-color: #2563eb;
+      color: #ffffff;
+      border: 2px solid #1d4ed8;
+      border-radius: 6px;
+      width: 100%;
+    }
+    .go-btn:hover {
+      background-color: #1d4ed8;
+    }
+    .select-btn {
+      display: block;
+      text-align: center;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+      background-color: #f1f5f9;
+      color: #334155;
+      border: 1px solid #94a3b8;
+      border-radius: 6px;
+      box-sizing: border-box;
+    }
+    .select-btn:hover {
+      background-color: #e2e8f0;
+    }
+    input[type="file"] {
+      display: none;
+    }
+  </style>
+  <script>
+    function goToTarget(url) {
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+
+    // 1. ページ読み込み時に自動で取得を試みる（ローカルサーバー / Webサーバー上で動作）
+    async function autoLoadCardFiles() {
+      const titleEl = document.getElementById("card2-title");
+      const descEl = document.getElementById("card2-desc");
+      const fallbackEl = document.getElementById("card2-fallback");
+
+      try {
+        const [titleRes, descRes] = await Promise.all([
+          fetch("./src-how_to_make_okazu/prompt.txt"),
+          fetch("./src-how_to_make_okazu/in-prompt.txt")
+        ]);
+        if (!titleRes.ok || !descRes.ok) throw new Error("Not found");
+
+        const [titleText, descText] = await Promise.all([
+          titleRes.text(),
+          descRes.text()
+        ]);
+
+        titleEl.textContent = titleText.trim() || "タイトルなし";
+        descEl.textContent = descText.trim();
+        fallbackEl.style.display = "none"; // 自動読み込みできたら選択ボタンを隠す
+      } catch (e) {
+        // file:// で直接開いた場合などはここに入り、手動選択ボタンを表示したままにする
+        titleEl.textContent = "自動読み込みできませんでした";
+        descEl.textContent = "HTMLを直接開いているため自動読み込みがブロックされました。下のボタンからフォルダを選択するか、ローカルサーバー経由で開いてください。";
+      }
+    }
+
+    // 2. フォールバック用：選択されたフォルダ配下から探して読み込む
+    async function handleFolderSelect(event) {
+      const files = Array.from(event.target.files);
+      const titleEl = document.getElementById("card2-title");
+      const descEl = document.getElementById("card2-desc");
+
+      let promptFile = null;
+      let inPromptFile = null;
+
+      for (const file of files) {
+        const path = file.webkitRelativePath.replace(/\\/g, "/");
+        if (/(?:^|\/)src-how_to_make_okazu\/prompt\.txt$/.test(path)) {
+          promptFile = file;
+        } else if (/(?:^|\/)src-how_to_make_okazu\/in-prompt\.txt$/.test(path)) {
+          inPromptFile = file;
+        }
+      }
+
+      if (!promptFile && !inPromptFile) {
+        titleEl.textContent = "見つかりませんでした";
+        descEl.textContent = "「src-how_to_make_okazu/prompt.txt」と「in-prompt.txt」が見つかりませんでした。";
+        return;
+      }
+
+      titleEl.textContent = promptFile ? ((await promptFile.text()).trim() || "タイトルなし") : "prompt.txt なし";
+      descEl.textContent = inPromptFile ? (await inPromptFile.text()).trim() : "in-prompt.txt が見つかりませんでした。";
+    }
+
+    window.addEventListener("DOMContentLoaded", autoLoadCardFiles);
+  </script>
+</head>
+<body>
+  <div class="card-grid">
+    <!-- 1つ目の枠 -->
+    <div class="card">
+      <div>
+        <h2 class="card-title">ToolBaz AI Text Generator</h2>
+        <p class="card-desc">下のボタンを押すと、新しいタブで開きます。</p>
+      </div>
+      <button type="button" class="go-btn" onclick="goToTarget('https://toolbaz.com/writer/ai-text-generator')">開く</button>
+    </div>
+
+    <!-- 2つ目の枠 -->
+    <div class="card">
+      <div>
+        <h2 class="card-title" id="card2-title">読み込み中...</h2>
+        <p class="card-desc" id="card2-desc"></p>
+      </div>
+      <div class="btn-group">
+        <label class="select-btn" id="card2-fallback">
+          フォルダを選択して読み込む
+          <input type="file" webkitdirectory multiple onchange="handleFolderSelect(event)">
+        </label>
+        <!-- ↓ '' の中に移動先のURLを指定してください -->
+        <button type="button" class="go-btn" onclick="goToTarget('https://example.com')">開く</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
