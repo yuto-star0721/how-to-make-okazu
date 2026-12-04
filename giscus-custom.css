@@ -1,1 +1,8 @@
+@import url("https://giscus.app/themes/light.css");
 
+/* 長いコメントを枠内スクロールにする */
+.gsc-comment-content {
+  max-height: 200px;
+  overflow-y: auto;
+  padding-right: 6px;
+}
