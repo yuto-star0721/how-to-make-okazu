@@ -30,9 +30,9 @@
       justify-content: space-between;
       gap: 16px;
     }
-    /* 2つ目の枠（prompt枠）を広く見やすくする設定 */
+    /* 2つ目の枠（prompt枠）をさらに大きく広げる設定 */
     .card-wide {
-      width: 600px;
+      width: 900px;
       max-width: 100%;
     }
     .card-title {
@@ -50,9 +50,10 @@
       max-height: 200px;
       overflow-y: auto;
     }
-    /* prompt枠の内容は縦も広めに表示 */
+    /* prompt枠の内容エリアの縦幅を大きく確保 */
     .card-wide .card-desc {
-      max-height: 450px;
+      min-height: 350px;
+      max-height: 75vh;
     }
     .go-btn {
       padding: 10px 16px;
@@ -93,7 +94,6 @@
       window.open(url, "_blank", "noopener,noreferrer");
     }
 
-    // 1. ページ読み込み時に自動で取得を試みる（GitHub Pages / ローカルサーバー上で動作）
     async function autoLoadCardFiles() {
       const titleEl = document.getElementById("card2-title");
       const descEl = document.getElementById("card2-desc");
@@ -120,7 +120,6 @@
       }
     }
 
-    // 2. フォールバック用：選択されたフォルダ配下から探して読み込む
     async function handleFolderSelect(event) {
       const files = Array.from(event.target.files);
       const titleEl = document.getElementById("card2-title");
@@ -162,7 +161,7 @@
       <button type="button" class="go-btn" onclick="goToTarget('https://toolbaz.com/writer/ai-text-generator')">開く</button>
     </div>
 
-    <!-- 2つ目の枠（prompt枠：広め・開くボタンなし） -->
+    <!-- 2つ目の枠（prompt枠：さらに広め・開くボタンなし） -->
     <div class="card card-wide">
       <div>
         <h2 class="card-title" id="card2-title">読み込み中...</h2>
