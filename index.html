@@ -30,7 +30,7 @@
       justify-content: space-between;
       gap: 16px;
     }
-    /* 2つ目の枠（prompt枠）をさらに大きく広げる設定 */
+    /* prompt枠・if_improve枠を広く見やすくする設定 */
     .card-wide {
       width: 900px;
       max-width: 100%;
@@ -50,7 +50,6 @@
       max-height: 200px;
       overflow-y: auto;
     }
-    /* prompt枠の内容エリアの縦幅を大きく確保 */
     .card-wide .card-desc {
       min-height: 350px;
       max-height: 75vh;
@@ -94,15 +93,16 @@
       window.open(url, "_blank", "noopener,noreferrer");
     }
 
-    async function autoLoadCardFiles() {
-      const titleEl = document.getElementById("card2-title");
-      const descEl = document.getElementById("card2-desc");
-      const fallbackEl = document.getElementById("card2-fallback");
+    // 指定した2つのtxtファイルを読み込んで枠に反映する共通関数
+    async function loadCardPair(titlePath, descPath, titleId, descId, fallbackId) {
+      const titleEl = document.getElementById(titleId);
+      const descEl = document.getElementById(descId);
+      const fallbackEl = document.getElementById(fallbackId);
 
       try {
         const [titleRes, descRes] = await Promise.all([
-          fetch("./src-how_to_make_okazu/prompt.txt"),
-          fetch("./src-how_to_make_okazu/in-prompt.txt")
+          fetch(titlePath),
+          fetch(descPath)
         ]);
         if (!titleRes.ok || !descRes.ok) throw new Error("Not found");
 
@@ -113,41 +113,61 @@
 
         titleEl.textContent = titleText.trim() || "タイトルなし";
         descEl.textContent = descText.trim();
-        fallbackEl.style.display = "none";
+        if (fallbackEl) fallbackEl.style.display = "none";
       } catch (e) {
         titleEl.textContent = "自動読み込みできませんでした";
         descEl.textContent = "HTMLを直接開いているため自動読み込みがブロックされました。下のボタンからフォルダを選択するか、GitHub Pages / ローカルサーバー経由で開いてください。";
       }
     }
 
-    async function handleFolderSelect(event) {
-      const files = Array.from(event.target.files);
-      const titleEl = document.getElementById("card2-title");
-      const descEl = document.getElementById("card2-desc");
-
-      let promptFile = null;
-      let inPromptFile = null;
-
-      for (const file of files) {
-        const path = file.webkitRelativePath.replace(/\\/g, "/");
-        if (/(?:^|\/)src-how_to_make_okazu\/prompt\.txt$/.test(path)) {
-          promptFile = file;
-        } else if (/(?:^|\/)src-how_to_make_okazu\/in-prompt\.txt$/.test(path)) {
-          inPromptFile = file;
-        }
-      }
-
-      if (!promptFile && !inPromptFile) {
-        titleEl.textContent = "見つかりませんでした";
-        descEl.textContent = "「src-how_to_make_okazu/prompt.txt」と「in-prompt.txt」が見つかりませんでした。";
-        return;
-      }
-
-      titleEl.textContent = promptFile ? ((await promptFile.text()).trim() || "タイトルなし") : "prompt.txt なし";
-      descEl.textContent = inPromptFile ? (await inPromptFile.text()).trim() : "in-prompt.txt が見つかりませんでした。";
+    // ページ読み込み時に prompt枠 と if_improve枠 を自動取得
+    function autoLoadAllCards() {
+      loadCardPair(
+        "./src-how_to_make_okazu/prompt.txt",
+        "./src-how_to_make_okazu/in-prompt.txt",
+        "card2-title",
+        "card2-desc",
+        "card2-fallback"
+      );
+      loadCardPair(
+        "./src-how_to_make_okazu/if_improve.txt",
+        "./src-how_to_make_okazu/in-if_improve.txt",
+        "card3-title",
+        "card3-desc",
+        "card3-fallback"
+      );
     }
 
-    window.addEventListener("DOMContentLoaded", autoLoadCardFiles);
+    // フォールバック用：選択されたフォルダ配下から各ファイルを読み込む
+    async function handleFolderSelect(event) {
+      const files = Array.from(event.target.files);
+      const findFile = (name) => files.find((f) => {
+        const path = f.webkitRelativePath.replace(/\\/g, "/");
+        return path.endsWith("/src-how_to_make_okazu/" + name) || path === "src-how_to_make_okazu/" + name;
+      });
+
+      const pairs = [
+        { title: "prompt.txt", desc: "in-prompt.txt", titleId: "card2-title", descId: "card2-desc" },
+        { title: "if_improve.txt", desc: "in-if_improve.txt", titleId: "card3-title", descId: "card3-desc" }
+      ];
+
+      for (const p of pairs) {
+        const tf = findFile(p.title);
+        const df = findFile(p.desc);
+        const titleEl = document.getElementById(p.titleId);
+        const descEl = document.getElementById(p.descId);
+
+        if (!tf && !df) {
+          titleEl.textContent = "見つかりませんでした";
+          descEl.textContent = `「src-how_to_make_okazu/${p.title}」と「${p.desc}」が見つかりませんでした。`;
+        } else {
+          titleEl.textContent = tf ? ((await tf.text()).trim() || "タイトルなし") : `${p.title} なし`;
+          descEl.textContent = df ? (await df.text()).trim() : `${p.desc} が見つかりませんでした。`;
+        }
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", autoLoadAllCards);
   </script>
 </head>
 <body>
@@ -161,13 +181,25 @@
       <button type="button" class="go-btn" onclick="goToTarget('https://toolbaz.com/writer/ai-text-generator')">開く</button>
     </div>
 
-    <!-- 2つ目の枠（prompt枠：さらに広め・開くボタンなし） -->
+    <!-- 2つ目の枠（prompt枠） -->
     <div class="card card-wide">
       <div>
         <h2 class="card-title" id="card2-title">読み込み中...</h2>
         <p class="card-desc" id="card2-desc"></p>
       </div>
       <label class="select-btn" id="card2-fallback">
+        フォルダを選択して読み込む
+        <input type="file" webkitdirectory multiple onchange="handleFolderSelect(event)">
+      </label>
+    </div>
+
+    <!-- 3つ目の枠（if_improve枠） -->
+    <div class="card card-wide">
+      <div>
+        <h2 class="card-title" id="card3-title">読み込み中...</h2>
+        <p class="card-desc" id="card3-desc"></p>
+      </div>
+      <label class="select-btn" id="card3-fallback">
         フォルダを選択して読み込む
         <input type="file" webkitdirectory multiple onchange="handleFolderSelect(event)">
       </label>
