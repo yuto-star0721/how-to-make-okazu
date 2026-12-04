@@ -17,6 +17,14 @@
       gap: 16px;
       align-items: flex-start;
     }
+    /* prompt枠とif_improve枠を縦に並べる列 */
+    .wide-column {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      width: 900px;
+      max-width: 100%;
+    }
     .card {
       background-color: #ffffff;
       border: 2px solid #cbd5e1;
@@ -30,10 +38,9 @@
       justify-content: space-between;
       gap: 16px;
     }
-    /* prompt枠・if_improve枠を広く見やすくする設定 */
+    /* 列の幅いっぱいに広げる */
     .card-wide {
-      width: 900px;
-      max-width: 100%;
+      width: 100%;
     }
     .card-title {
       margin: 0 0 8px;
@@ -93,7 +100,6 @@
       window.open(url, "_blank", "noopener,noreferrer");
     }
 
-    // 指定した2つのtxtファイルを読み込んで枠に反映する共通関数
     async function loadCardPair(titlePath, descPath, titleId, descId, fallbackId) {
       const titleEl = document.getElementById(titleId);
       const descEl = document.getElementById(descId);
@@ -120,7 +126,6 @@
       }
     }
 
-    // ページ読み込み時に prompt枠 と if_improve枠 を自動取得
     function autoLoadAllCards() {
       loadCardPair(
         "./src-how_to_make_okazu/prompt.txt",
@@ -138,7 +143,6 @@
       );
     }
 
-    // フォールバック用：選択されたフォルダ配下から各ファイルを読み込む
     async function handleFolderSelect(event) {
       const files = Array.from(event.target.files);
       const findFile = (name) => files.find((f) => {
@@ -181,28 +185,31 @@
       <button type="button" class="go-btn" onclick="goToTarget('https://toolbaz.com/writer/ai-text-generator')">開く</button>
     </div>
 
-    <!-- 2つ目の枠（prompt枠） -->
-    <div class="card card-wide">
-      <div>
-        <h2 class="card-title" id="card2-title">読み込み中...</h2>
-        <p class="card-desc" id="card2-desc"></p>
+    <!-- 2つ目・3つ目の枠を縦に並べる -->
+    <div class="wide-column">
+      <!-- 2つ目の枠（prompt枠） -->
+      <div class="card card-wide">
+        <div>
+          <h2 class="card-title" id="card2-title">読み込み中...</h2>
+          <p class="card-desc" id="card2-desc"></p>
+        </div>
+        <label class="select-btn" id="card2-fallback">
+          フォルダを選択して読み込む
+          <input type="file" webkitdirectory multiple onchange="handleFolderSelect(event)">
+        </label>
       </div>
-      <label class="select-btn" id="card2-fallback">
-        フォルダを選択して読み込む
-        <input type="file" webkitdirectory multiple onchange="handleFolderSelect(event)">
-      </label>
-    </div>
 
-    <!-- 3つ目の枠（if_improve枠） -->
-    <div class="card card-wide">
-      <div>
-        <h2 class="card-title" id="card3-title">読み込み中...</h2>
-        <p class="card-desc" id="card3-desc"></p>
+      <!-- 3つ目の枠（if_improve枠：prompt枠の真下） -->
+      <div class="card card-wide">
+        <div>
+          <h2 class="card-title" id="card3-title">読み込み中...</h2>
+          <p class="card-desc" id="card3-desc"></p>
+        </div>
+        <label class="select-btn" id="card3-fallback">
+          フォルダを選択して読み込む
+          <input type="file" webkitdirectory multiple onchange="handleFolderSelect(event)">
+        </label>
       </div>
-      <label class="select-btn" id="card3-fallback">
-        フォルダを選択して読み込む
-        <input type="file" webkitdirectory multiple onchange="handleFolderSelect(event)">
-      </label>
     </div>
   </div>
 </body>
