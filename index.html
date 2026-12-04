@@ -23,11 +23,17 @@
       border-radius: 10px;
       padding: 20px;
       width: 300px;
+      box-sizing: border-box;
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       gap: 16px;
+    }
+    /* 2つ目の枠（prompt枠）を広く見やすくする設定 */
+    .card-wide {
+      width: 600px;
+      max-width: 100%;
     }
     .card-title {
       margin: 0 0 8px;
@@ -39,15 +45,14 @@
       margin: 0;
       font-size: 14px;
       color: #475569;
-      line-height: 1.5;
+      line-height: 1.6;
       white-space: pre-line;
       max-height: 200px;
       overflow-y: auto;
     }
-    .btn-group {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+    /* prompt枠の内容は縦も広めに表示 */
+    .card-wide .card-desc {
+      max-height: 450px;
     }
     .go-btn {
       padding: 10px 16px;
@@ -88,7 +93,7 @@
       window.open(url, "_blank", "noopener,noreferrer");
     }
 
-    // 1. ページ読み込み時に自動で取得を試みる（ローカルサーバー / Webサーバー上で動作）
+    // 1. ページ読み込み時に自動で取得を試みる（GitHub Pages / ローカルサーバー上で動作）
     async function autoLoadCardFiles() {
       const titleEl = document.getElementById("card2-title");
       const descEl = document.getElementById("card2-desc");
@@ -108,11 +113,10 @@
 
         titleEl.textContent = titleText.trim() || "タイトルなし";
         descEl.textContent = descText.trim();
-        fallbackEl.style.display = "none"; // 自動読み込みできたら選択ボタンを隠す
+        fallbackEl.style.display = "none";
       } catch (e) {
-        // file:// で直接開いた場合などはここに入り、手動選択ボタンを表示したままにする
         titleEl.textContent = "自動読み込みできませんでした";
-        descEl.textContent = "HTMLを直接開いているため自動読み込みがブロックされました。下のボタンからフォルダを選択するか、ローカルサーバー経由で開いてください。";
+        descEl.textContent = "HTMLを直接開いているため自動読み込みがブロックされました。下のボタンからフォルダを選択するか、GitHub Pages / ローカルサーバー経由で開いてください。";
       }
     }
 
@@ -158,20 +162,16 @@
       <button type="button" class="go-btn" onclick="goToTarget('https://toolbaz.com/writer/ai-text-generator')">開く</button>
     </div>
 
-    <!-- 2つ目の枠 -->
-    <div class="card">
+    <!-- 2つ目の枠（prompt枠：広め・開くボタンなし） -->
+    <div class="card card-wide">
       <div>
         <h2 class="card-title" id="card2-title">読み込み中...</h2>
         <p class="card-desc" id="card2-desc"></p>
       </div>
-      <div class="btn-group">
-        <label class="select-btn" id="card2-fallback">
-          フォルダを選択して読み込む
-          <input type="file" webkitdirectory multiple onchange="handleFolderSelect(event)">
-        </label>
-        <!-- ↓ '' の中に移動先のURLを指定してください -->
-        <button type="button" class="go-btn" onclick="goToTarget('https://example.com')">開く</button>
-      </div>
+      <label class="select-btn" id="card2-fallback">
+        フォルダを選択して読み込む
+        <input type="file" webkitdirectory multiple onchange="handleFolderSelect(event)">
+      </label>
     </div>
   </div>
 </body>
