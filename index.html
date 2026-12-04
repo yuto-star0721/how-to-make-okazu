@@ -59,26 +59,27 @@
       min-height: 350px;
       max-height: 75vh;
     }
-    /* [[copy]]...[[/copy]] で囲んだ部分のスタイル */
+    /* [[copy]]...[[/copy]] で囲んだ部分のスタイル（ボタンを右下に配置） */
     .copy-box {
-      display: inline-flex;
-      align-items: center;
+      display: flex;
+      flex-direction: column;
       gap: 8px;
       background-color: #eff6ff;
       border: 1px solid #93c5fd;
       border-radius: 6px;
-      padding: 4px 8px;
-      margin: 2px 0;
+      padding: 10px 12px;
+      margin: 8px 0;
       color: #1e293b;
       max-width: 100%;
+      box-sizing: border-box;
     }
     .copy-text {
       white-space: pre-wrap;
       word-break: break-word;
     }
     .copy-mini-btn {
-      flex-shrink: 0;
-      padding: 3px 10px;
+      align-self: flex-end;
+      padding: 4px 12px;
       font-size: 12px;
       font-weight: bold;
       cursor: pointer;
@@ -147,7 +148,6 @@
       }
     }
 
-    // [[copy]]...[[/copy]] を認識してコピーボタン付きで描画する関数
     function renderTextWithCopyBlocks(containerEl, rawText) {
       containerEl.innerHTML = "";
       const regex = /\[\[copy\]\]([\s\S]*?)\[\[\/copy\]\]/g;
