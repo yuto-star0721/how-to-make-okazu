@@ -127,6 +127,23 @@
     input[type="file"] {
       display: none;
     }
+    /* giscus コメント欄の枠 */
+    .comments-section {
+      margin-top: 24px;
+      max-width: 1216px;
+      background-color: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 20px;
+      box-sizing: border-box;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+    }
+    .comments-title {
+      margin: 0 0 12px;
+      font-size: 18px;
+      font-weight: bold;
+      color: #0f172a;
+    }
   </style>
   <script>
     function goToTarget(url) {
@@ -297,5 +314,26 @@
       </div>
     </div>
   </div>
+
+  <!-- giscus コメント欄 -->
+  <section class="comments-section" aria-label="コメント">
+    <h2 class="comments-title">コメント</h2>
+    <script src="https://giscus.app/client.js"
+            data-repo="yuto-star0721/how-to-make-okazu"
+            data-repo-id="R_kgDOWGXq6w"
+            data-category="Announcements"
+            data-category-id="DIC_kwDOWGXq684DMoju"
+            data-mapping="pathname"
+            data-strict="0"
+            data-reactions-enabled="1"
+            data-emit-metadata="0"
+            data-input-position="bottom"
+            data-theme="light"
+            data-lang="ja"
+            data-loading="lazy"
+            crossorigin="anonymous"
+            async>
+    </script>
+  </section>
 </body>
 </html>
