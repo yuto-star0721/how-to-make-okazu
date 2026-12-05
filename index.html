@@ -144,8 +144,50 @@
       font-weight: bold;
       color: #0f172a;
     }
+
+    /* ギャラリー表示用スタイル */
+    #gallery-view {
+      display: none;
+      max-width: 1216px;
+    }
+    .gallery-status {
+      margin: 0 0 16px;
+      font-size: 14px;
+      color: #475569;
+    }
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+    }
+    .gallery-item {
+      background-color: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+      aspect-ratio: 1 / 1;
+    }
+    .gallery-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .gallery-fallback {
+      max-width: 320px;
+      margin-top: 12px;
+    }
   </style>
   <script>
+    const IMAGE_EXT_REGEX = /\.(png|jpe?g|gif|webp|avif|svg|bmp)$/i;
+    const pressedCodes = new Set();
+    let comboLock = false;
+    let isGalleryMode = false;
+    let galleryLoaded = false;
+    let cachedFolderImages = [];
+    let activeObjectUrls = [];
+
     function goToTarget(url) {
       window.open(url, "_blank", "noopener,noreferrer");
     }
@@ -245,6 +287,28 @@
       );
     }
 
+    function extractPicturesFromFileList(fileList) {
+      const files = Array.from(fileList);
+      return files.filter((f) => {
+        const path = (f.webkitRelativePath || f.name).replace(/\\/g, "/");
+        const inPictures1 = path.includes("/pictures_1/") || path.startsWith("pictures_1/");
+        return inPictures1 && IMAGE_EXT_REGEX.test(f.name);
+      });
+    }
+
+    function setCachedFolderImages(files) {
+      activeObjectUrls.forEach((url) => URL.revokeObjectURL(url));
+      activeObjectUrls = [];
+      cachedFolderImages = files
+        .slice()
+        .sort((a, b) => a.name.localeCompare(b.name, "ja"))
+        .map((f) => {
+          const url = URL.createObjectURL(f);
+          activeObjectUrls.push(url);
+          return { name: f.name, url };
+        });
+    }
+
     async function handleFolderSelect(event) {
       const files = Array.from(event.target.files);
       const findFile = (name) => files.find((f) => {
@@ -271,69 +335,261 @@
           renderTextWithCopyBlocks(descEl, df ? (await df.text()).trim() : `${p.desc} が見つかりませんでした。`);
         }
       }
+
+      const pictureFiles = extractPicturesFromFileList(files);
+      if (pictureFiles.length > 0) {
+        setCachedFolderImages(pictureFiles);
+        if (isGalleryMode) {
+          renderGallery(cachedFolderImages);
+        }
+      }
     }
+
+    function renderGallery(images) {
+      const gridEl = document.getElementById("gallery-grid");
+      const statusEl = document.getElementById("gallery-status");
+      const fallbackEl = document.getElementById("gallery-fallback");
+
+      gridEl.innerHTML = "";
+      if (!images || images.length === 0) {
+        statusEl.textContent = "pictures_1 フォルダ内の画像が見つかりませんでした。";
+        fallbackEl.style.display = "block";
+        return;
+      }
+
+      statusEl.textContent = "";
+      fallbackEl.style.display = "none";
+
+      for (const imgData of images) {
+        const item = document.createElement("div");
+        item.className = "gallery-item";
+
+        const img = document.createElement("img");
+        img.src = imgData.url;
+        img.alt = imgData.name || "";
+        img.loading = "lazy";
+
+        item.appendChild(img);
+        gridEl.appendChild(item);
+      }
+      galleryLoaded = true;
+    }
+
+    async function fetchGalleryFromManifest() {
+      const res = await fetch("./pictures_1/images.json");
+      if (!res.ok) throw new Error("No manifest");
+      const list = await res.json();
+      if (!Array.isArray(list)) throw new Error("Invalid manifest");
+      return list
+        .filter((name) => typeof name === "string" && IMAGE_EXT_REGEX.test(name))
+        .map((name) => ({
+          name,
+          url: name.startsWith("./") || name.startsWith("http") ? name : `./pictures_1/${name}`
+        }));
+    }
+
+    async function fetchGalleryFromDirectoryListing() {
+      const res = await fetch("./pictures_1/");
+      if (!res.ok) throw new Error("No directory listing");
+      const html = await res.text();
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      const links = Array.from(doc.querySelectorAll("a[href]"));
+      const images = [];
+
+      for (const a of links) {
+        const href = a.getAttribute("href");
+        if (!href || href === "../" || !IMAGE_EXT_REGEX.test(href.split("?")[0])) continue;
+        const cleanHref = href.split("?")[0];
+        const name = decodeURIComponent(cleanHref.split("/").pop());
+        const url = cleanHref.startsWith("http") || cleanHref.startsWith("/")
+          ? cleanHref
+          : `./pictures_1/${cleanHref.replace(/^\.\//, "")}`;
+        images.push({ name, url });
+      }
+      if (images.length === 0) throw new Error("No images in directory listing");
+      return images;
+    }
+
+    async function fetchGalleryFromGitHubApi() {
+      const res = await fetch("https://api.github.com/repos/yuto-star0721/how-to-make-okazu/contents/pictures_1");
+      if (!res.ok) throw new Error("GitHub API failed");
+      const items = await res.json();
+      if (!Array.isArray(items)) throw new Error("Not a directory");
+      return items
+        .filter((item) => item.type === "file" && IMAGE_EXT_REGEX.test(item.name))
+        .map((item) => ({
+          name: item.name,
+          url: item.download_url || `./pictures_1/${encodeURIComponent(item.name)}`
+        }));
+    }
+
+    async function loadGalleryImages() {
+      const statusEl = document.getElementById("gallery-status");
+      const fallbackEl = document.getElementById("gallery-fallback");
+
+      if (cachedFolderImages.length > 0) {
+        renderGallery(cachedFolderImages);
+        return;
+      }
+
+      statusEl.textContent = "pictures_1 を読み込み中...";
+      fallbackEl.style.display = "none";
+
+      const loaders = [
+        fetchGalleryFromManifest,
+        fetchGalleryFromDirectoryListing,
+        fetchGalleryFromGitHubApi
+      ];
+
+      for (const loader of loaders) {
+        try {
+          const images = await loader();
+          if (images.length > 0) {
+            renderGallery(images);
+            return;
+          }
+        } catch (e) {
+          // 次の読み込み手段へフォールバック
+        }
+      }
+
+      statusEl.textContent = "自動読み込みできませんでした。下のボタンからフォルダを選択してください。";
+      fallbackEl.style.display = "block";
+    }
+
+    function handleGalleryFolderSelect(event) {
+      const files = Array.from(event.target.files);
+      let pictureFiles = extractPicturesFromFileList(files);
+
+      // pictures_1 フォルダ自体を直接選択した場合にも対応
+      if (pictureFiles.length === 0) {
+        pictureFiles = files.filter((f) => IMAGE_EXT_REGEX.test(f.name));
+      }
+
+      setCachedFolderImages(pictureFiles);
+      renderGallery(cachedFolderImages);
+    }
+
+    function toggleGalleryMode() {
+      const mainUi = document.getElementById("main-ui");
+      const galleryView = document.getElementById("gallery-view");
+
+      isGalleryMode = !isGalleryMode;
+
+      if (isGalleryMode) {
+        mainUi.style.display = "none";
+        galleryView.style.display = "block";
+        if (!galleryLoaded) {
+          loadGalleryImages();
+        }
+      } else {
+        galleryView.style.display = "none";
+        mainUi.style.display = "";
+      }
+    }
+
+    window.addEventListener("keydown", (e) => {
+      pressedCodes.add(e.code);
+
+      const has1 = pressedCodes.has("Digit1") || pressedCodes.has("Numpad1");
+      const hasK = pressedCodes.has("KeyK");
+
+      if (e.ctrlKey && has1 && hasK && !comboLock) {
+        e.preventDefault();
+        comboLock = true;
+        toggleGalleryMode();
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      pressedCodes.delete(e.code);
+      if (
+        !e.ctrlKey ||
+        (!pressedCodes.has("Digit1") && !pressedCodes.has("Numpad1")) ||
+        !pressedCodes.has("KeyK")
+      ) {
+        comboLock = false;
+      }
+    });
+
+    window.addEventListener("blur", () => {
+      pressedCodes.clear();
+      comboLock = false;
+    });
 
     window.addEventListener("DOMContentLoaded", autoLoadAllCards);
   </script>
 </head>
 <body>
-  <div class="card-grid">
-    <!-- 1つ目の枠 -->
-    <div class="card">
-      <div>
-        <h2 class="card-title">ToolBaz AI Text Generator</h2>
-        <p class="card-desc">下のボタンを押すと、新しいタブで開きます。</p>
-      </div>
-      <button type="button" class="go-btn" onclick="goToTarget('https://toolbaz.com/writer/ai-text-generator')">開く</button>
-    </div>
-
-    <!-- 2つ目・3つ目の枠を縦に並べる -->
-    <div class="wide-column">
-      <!-- 2つ目の枠（prompt枠） -->
-      <div class="card card-wide">
+  <div id="main-ui">
+    <div class="card-grid">
+      <!-- 1つ目の枠 -->
+      <div class="card">
         <div>
-          <h2 class="card-title" id="card2-title">読み込み中...</h2>
-          <p class="card-desc" id="card2-desc"></p>
+          <h2 class="card-title">ToolBaz AI Text Generator</h2>
+          <p class="card-desc">下のボタンを押すと、新しいタブで開きます。</p>
         </div>
-        <label class="select-btn" id="card2-fallback">
-          フォルダを選択して読み込む
-          <input type="file" webkitdirectory multiple onchange="handleFolderSelect(event)">
-        </label>
+        <button type="button" class="go-btn" onclick="goToTarget('https://toolbaz.com/writer/ai-text-generator')">開く</button>
       </div>
 
-      <!-- 3つ目の枠（if_improve枠） -->
-      <div class="card card-wide">
-        <div>
-          <h2 class="card-title" id="card3-title">読み込み中...</h2>
-          <p class="card-desc" id="card3-desc"></p>
+      <!-- 2つ目・3つ目の枠を縦に並べる -->
+      <div class="wide-column">
+        <!-- 2つ目の枠（prompt枠） -->
+        <div class="card card-wide">
+          <div>
+            <h2 class="card-title" id="card2-title">読み込み中...</h2>
+            <p class="card-desc" id="card2-desc"></p>
+          </div>
+          <label class="select-btn" id="card2-fallback">
+            フォルダを選択して読み込む
+            <input type="file" webkitdirectory multiple onchange="handleFolderSelect(event)">
+          </label>
         </div>
-        <label class="select-btn" id="card3-fallback">
-          フォルダを選択して読み込む
-          <input type="file" webkitdirectory multiple onchange="handleFolderSelect(event)">
-        </label>
+
+        <!-- 3つ目の枠（if_improve枠） -->
+        <div class="card card-wide">
+          <div>
+            <h2 class="card-title" id="card3-title">読み込み中...</h2>
+            <p class="card-desc" id="card3-desc"></p>
+          </div>
+          <label class="select-btn" id="card3-fallback">
+            フォルダを選択して読み込む
+            <input type="file" webkitdirectory multiple onchange="handleFolderSelect(event)">
+          </label>
+        </div>
       </div>
     </div>
+
+    <!-- giscus コメント欄 -->
+    <section class="comments-section" aria-label="コメント">
+      <h2 class="comments-title">コメント</h2>
+      <script src="https://giscus.app/client.js"
+              data-repo="yuto-star0721/how-to-make-okazu"
+              data-repo-id="R_kgDOWGXq6w"
+              data-category="Announcements"
+              data-category-id="DIC_kwDOWGXq684DMoju"
+              data-mapping="pathname"
+              data-strict="0"
+              data-reactions-enabled="1"
+              data-emit-metadata="0"
+              data-input-position="bottom"
+              data-theme="https://yuto-star0721.github.io/how-to-make-okazu/giscus-custom.css"
+              data-lang="ja"
+              data-loading="lazy"
+              crossorigin="anonymous"
+              async>
+      </script>
+    </section>
   </div>
 
-  <!-- giscus コメント欄 -->
-  <section class="comments-section" aria-label="コメント">
-    <h2 class="comments-title">コメント</h2>
-    <script src="https://giscus.app/client.js"
-            data-repo="yuto-star0721/how-to-make-okazu"
-            data-repo-id="R_kgDOWGXq6w"
-            data-category="Announcements"
-            data-category-id="DIC_kwDOWGXq684DMoju"
-            data-mapping="pathname"
-            data-strict="0"
-            data-reactions-enabled="1"
-            data-emit-metadata="0"
-            data-input-position="bottom"
-            data-theme="https://yuto-star0721.github.io/how-to-make-okazu/giscus-custom.css"
-            data-lang="ja"
-            data-loading="lazy"
-            crossorigin="anonymous"
-            async>
-    </script>
-  </section>
+  <!-- Ctrl + 1 + K で切り替わる画像ギャラリー -->
+  <div id="gallery-view">
+    <p class="gallery-status" id="gallery-status"></p>
+    <label class="select-btn gallery-fallback" id="gallery-fallback" style="display: none;">
+      pictures_1 フォルダを選択して読み込む
+      <input type="file" webkitdirectory multiple onchange="handleGalleryFolderSelect(event)">
+    </label>
+    <div class="gallery-grid" id="gallery-grid"></div>
+  </div>
 </body>
 </html>
