@@ -491,10 +491,10 @@
     window.addEventListener("keydown", (e) => {
       pressedCodes.add(e.code);
 
-      const has1 = pressedCodes.has("Digit1") || pressedCodes.has("Numpad1");
+      const hasE = pressedCodes.has("KeyE");
       const hasK = pressedCodes.has("KeyK");
 
-      if (e.ctrlKey && has1 && hasK && !comboLock) {
+      if (e.ctrlKey && hasE && hasK && !comboLock) {
         e.preventDefault();
         comboLock = true;
         toggleGalleryMode();
@@ -505,7 +505,7 @@
       pressedCodes.delete(e.code);
       if (
         !e.ctrlKey ||
-        (!pressedCodes.has("Digit1") && !pressedCodes.has("Numpad1")) ||
+        !pressedCodes.has("KeyE") ||
         !pressedCodes.has("KeyK")
       ) {
         comboLock = false;
@@ -582,7 +582,7 @@
     </section>
   </div>
 
-  <!-- Ctrl + 1 + K で切り替わる画像ギャラリー -->
+  <!-- Ctrl + E + K で切り替わる画像ギャラリー -->
   <div id="gallery-view">
     <p class="gallery-status" id="gallery-status"></p>
     <label class="select-btn gallery-fallback" id="gallery-fallback" style="display: none;">
