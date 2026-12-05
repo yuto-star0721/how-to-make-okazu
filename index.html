@@ -181,8 +181,9 @@
   </style>
   <script>
     const IMAGE_EXT_REGEX = /\.(png|jpe?g|gif|webp|avif|svg|bmp)$/i;
-    const pressedCodes = new Set();
-    let comboLock = false;
+    const HOLD_DURATION_MS = 10000;
+    let holdTimer = null;
+    let holdTriggered = false;
     let isGalleryMode = false;
     let galleryLoaded = false;
     let cachedFolderImages = [];
@@ -488,34 +489,35 @@
       }
     }
 
+    function cancelHoldTimer() {
+      if (holdTimer !== null) {
+        clearTimeout(holdTimer);
+        holdTimer = null;
+      }
+      holdTriggered = false;
+    }
+
     window.addEventListener("keydown", (e) => {
-      pressedCodes.add(e.code);
-
-      const hasE = pressedCodes.has("KeyE");
-      const hasK = pressedCodes.has("KeyK");
-
-      if (e.ctrlKey && hasE && hasK && !comboLock) {
-        e.preventDefault();
-        comboLock = true;
-        toggleGalleryMode();
+      if (e.ctrlKey && e.shiftKey) {
+        if (!holdTimer && !holdTriggered) {
+          holdTimer = setTimeout(() => {
+            holdTimer = null;
+            holdTriggered = true;
+            toggleGalleryMode();
+          }, HOLD_DURATION_MS);
+        }
+      } else {
+        cancelHoldTimer();
       }
     });
 
     window.addEventListener("keyup", (e) => {
-      pressedCodes.delete(e.code);
-      if (
-        !e.ctrlKey ||
-        !pressedCodes.has("KeyE") ||
-        !pressedCodes.has("KeyK")
-      ) {
-        comboLock = false;
+      if (!e.ctrlKey || !e.shiftKey) {
+        cancelHoldTimer();
       }
     });
 
-    window.addEventListener("blur", () => {
-      pressedCodes.clear();
-      comboLock = false;
-    });
+    window.addEventListener("blur", cancelHoldTimer);
 
     window.addEventListener("DOMContentLoaded", autoLoadAllCards);
   </script>
@@ -582,7 +584,7 @@
     </section>
   </div>
 
-  <!-- Ctrl + E + K で切り替わる画像ギャラリー -->
+  <!-- Ctrl + Shift 10秒長押しで切り替わる画像ギャラリー -->
   <div id="gallery-view">
     <p class="gallery-status" id="gallery-status"></p>
     <label class="select-btn gallery-fallback" id="gallery-fallback" style="display: none;">
