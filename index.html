@@ -499,6 +499,13 @@
 
     window.addEventListener("keydown", (e) => {
       if (e.ctrlKey && e.shiftKey) {
+        if (isGalleryMode) {
+          if (!holdTriggered) {
+            holdTriggered = true;
+            toggleGalleryMode();
+          }
+          return;
+        }
         if (!holdTimer && !holdTriggered) {
           holdTimer = setTimeout(() => {
             holdTimer = null;
@@ -584,7 +591,7 @@
     </section>
   </div>
 
-  <!-- Ctrl + Shift 10秒長押しで切り替わる画像ギャラリー -->
+  <!-- Ctrl + Shift 10秒長押しで表示 / Ctrl + Shift 即押しで戻る画像ギャラリー -->
   <div id="gallery-view">
     <p class="gallery-status" id="gallery-status"></p>
     <label class="select-btn gallery-fallback" id="gallery-fallback" style="display: none;">
