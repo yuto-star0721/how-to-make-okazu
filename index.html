@@ -223,7 +223,7 @@
     .gallery-mode-switch {
       display: flex;
       gap: 8px;
-      margin-bottom: 12px;
+      margin-bottom: 20px;
     }
 
     .gallery-mode-btn {
@@ -245,35 +245,6 @@
       color: #ffffff;
       background-color: #2563eb;
       border-color: #1d4ed8;
-    }
-
-    /* フォルダ切り替えタブ */
-    .gallery-folder-tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 20px;
-    }
-
-    .gallery-folder-tab {
-      padding: 6px 14px;
-      font-size: 13px;
-      font-weight: bold;
-      color: #475569;
-      background-color: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-radius: 999px;
-      cursor: pointer;
-    }
-
-    .gallery-folder-tab:hover {
-      background-color: #f1f5f9;
-    }
-
-    .gallery-folder-tab.active {
-      color: #ffffff;
-      background-color: #0f172a;
-      border-color: #0f172a;
     }
 
     .gallery-grid {
@@ -503,11 +474,6 @@
     const activeObjectUrls = {
       image: [],
       video: []
-    };
-
-    const selectedFolder = {
-      image: "ALL",
-      video: "ALL"
     };
 
     let currentViewerImages = [];
@@ -747,8 +713,6 @@
 
         cachedLocalMedia[type].set(folderName, items);
       }
-
-      selectedFolder[type] = "ALL";
     }
 
     /* フォルダ選択によるカード＆メディア一括読み込み */
@@ -1039,75 +1003,27 @@
         });
     }
 
-    /* フォルダ切り替えタブ描画 */
+    /* 全フォルダのメディアを結合 */
 
-    function renderFolderTabs(type, folderMap) {
-      const tabsEl = document.getElementById("gallery-folder-tabs");
-      tabsEl.innerHTML = "";
-
-      if (!folderMap || folderMap.size === 0) {
-        return;
+    function getAllMediaItems(folderMap) {
+      if (!folderMap) {
+        return [];
       }
 
       const folderNames = sortFolderNames(Array.from(folderMap.keys()));
-
-      if (!folderNames.includes(selectedFolder[type])) {
-        selectedFolder[type] = "ALL";
-      }
-
-      const totalCount = folderNames.reduce(
-        (sum, name) => sum + folderMap.get(name).length,
-        0
-      );
-
-      const createTab = (key, label) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "gallery-folder-tab";
-        if (selectedFolder[type] === key) {
-          btn.classList.add("active");
-        }
-        btn.textContent = label;
-        btn.addEventListener("click", () => {
-          selectedFolder[type] = key;
-          renderCurrentGallery(type, folderMap);
-        });
-        return btn;
-      };
-
-      if (folderNames.length > 1) {
-        tabsEl.appendChild(createTab("ALL", `すべて (${totalCount})`));
-      }
+      const allItems = [];
 
       for (const name of folderNames) {
-        const count = folderMap.get(name).length;
-        tabsEl.appendChild(createTab(name, `${name} (${count})`));
-      }
-    }
-
-    /* 現在のタブに応じたメディア配列の取得 */
-
-    function getItemsForSelectedFolder(type, folderMap) {
-      const folderNames = sortFolderNames(Array.from(folderMap.keys()));
-      const current = selectedFolder[type];
-
-      if (current === "ALL" || !folderMap.has(current)) {
-        const allItems = [];
-        for (const name of folderNames) {
-          allItems.push(...folderMap.get(name));
-        }
-        return allItems;
+        allItems.push(...folderMap.get(name));
       }
 
-      return folderMap.get(current) || [];
+      return allItems;
     }
 
     /* 画像・動画ギャラリー共通描画 */
 
     function renderCurrentGallery(type, folderMap) {
-      renderFolderTabs(type, folderMap);
-
-      const items = folderMap ? getItemsForSelectedFolder(type, folderMap) : [];
+      const items = getAllMediaItems(folderMap);
 
       if (type === "image") {
         renderGallery(items);
@@ -1123,24 +1039,16 @@
 
       const statusEl = document.getElementById("gallery-status");
 
-      const fallbackEl = document.getElementById(
-        "gallery-fallback"
-      );
-
       gridEl.innerHTML = "";
 
       if (!images || images.length === 0) {
         statusEl.textContent =
           "pictures_1 などの画像フォルダ内の画像が見つかりませんでした。";
 
-        fallbackEl.style.display = "block";
-
         return;
       }
 
       statusEl.textContent = "";
-
-      fallbackEl.style.display = "block";
 
       const imageGroups = groupGalleryMedia(images);
 
@@ -1514,9 +1422,7 @@
 
     async function loadGalleryMedia(type) {
       const statusEl = document.getElementById("gallery-status");
-      const fallbackEl = document.getElementById(
-        type === "image" ? "gallery-fallback" : "video-gallery-fallback"
-      );
+      const videoFallbackEl = document.getElementById("video-gallery-fallback");
 
       if (cachedLocalMedia[type].size > 0) {
         renderCurrentGallery(type, cachedLocalMedia[type]);
@@ -1529,8 +1435,9 @@
       }
 
       statusEl.textContent = `${FOLDER_PREFIX[type]}* を読み込み中...`;
-      fallbackEl.style.display = "none";
-      document.getElementById("gallery-folder-tabs").innerHTML = "";
+      if (type === "video") {
+        videoFallbackEl.style.display = "none";
+      }
 
       const discoverers = [
         () => discoverFoldersFromManifest(type),
@@ -1576,22 +1483,14 @@
         return;
       }
 
-      statusEl.textContent =
-        type === "image"
-          ? "自動読み込みできませんでした。下のボタンからフォルダを選択してください。"
-          : "動画を自動読み込みできませんでした。下のボタンからフォルダを選択してください。";
-
-      fallbackEl.style.display = "block";
-    }
-
-    /* 画像フォルダの直接選択 */
-
-    function handleGalleryFolderSelect(event) {
-      const files = Array.from(event.target.files);
-      const folderMap = groupFilesByTargetFolder(files, "image", true);
-
-      setCachedLocalMedia("image", folderMap);
-      renderCurrentGallery("image", cachedLocalMedia.image);
+      if (type === "image") {
+        statusEl.textContent =
+          "画像を自動読み込みできませんでした。";
+      } else {
+        statusEl.textContent =
+          "動画を自動読み込みできませんでした。下のボタンからフォルダを選択してください。";
+        videoFallbackEl.style.display = "block";
+      }
     }
 
     /* 動画フォルダの直接選択 */
@@ -1615,10 +1514,6 @@
 
       const videoButton = document.getElementById(
         "gallery-video-btn"
-      );
-
-      const imageFallback = document.getElementById(
-        "gallery-fallback"
       );
 
       const videoFallback = document.getElementById(
@@ -1646,8 +1541,6 @@
         videoButton.classList.add("active");
 
         imageButton.classList.remove("active");
-
-        imageFallback.style.display = "none";
 
         loadGalleryMedia("video");
       }
@@ -1920,32 +1813,10 @@
 
     </div>
 
-    <!-- フォルダ切り替えタブ -->
-    <div
-      class="gallery-folder-tabs"
-      id="gallery-folder-tabs"
-    ></div>
-
     <p
       class="gallery-status"
       id="gallery-status"
     ></p>
-
-    <!-- 画像フォルダ選択 -->
-    <label
-      class="select-btn gallery-fallback"
-      id="gallery-fallback"
-      style="display: none;"
-    >
-      pictures_1 / 親フォルダを選択して読み込む
-
-      <input
-        type="file"
-        webkitdirectory
-        multiple
-        onchange="handleGalleryFolderSelect(event)"
-      >
-    </label>
 
     <!-- 動画フォルダ選択 -->
     <label
