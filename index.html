@@ -223,7 +223,7 @@
     .gallery-mode-switch {
       display: flex;
       gap: 8px;
-      margin-bottom: 20px;
+      margin-bottom: 12px;
     }
 
     .gallery-mode-btn {
@@ -245,6 +245,35 @@
       color: #ffffff;
       background-color: #2563eb;
       border-color: #1d4ed8;
+    }
+
+    /* フォルダ切り替えタブ */
+    .gallery-folder-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .gallery-folder-tab {
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: bold;
+      color: #475569;
+      background-color: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .gallery-folder-tab:hover {
+      background-color: #f1f5f9;
+    }
+
+    .gallery-folder-tab.active {
+      color: #ffffff;
+      background-color: #0f172a;
+      border-color: #0f172a;
     }
 
     .gallery-grid {
@@ -315,8 +344,9 @@
     }
 
     .gallery-fallback {
-      max-width: 320px;
+      max-width: 360px;
       margin-top: 12px;
+      margin-bottom: 16px;
     }
 
     /* 全画面ビューア */
@@ -431,8 +461,25 @@
   </style>
 
   <script>
+    const GITHUB_REPO = "yuto-star0721/how-to-make-okazu";
+
     const IMAGE_EXT_REGEX = /\.(png|jpe?g|gif|webp|avif|svg|bmp)$/i;
     const VIDEO_EXT_REGEX = /\.(mp4|webm|ogg|mov|m4v)$/i;
+
+    const FOLDER_REGEX = {
+      image: /^pictures_(\d+)$/i,
+      video: /^video_(\d+)$/i
+    };
+
+    const FOLDER_PREFIX = {
+      image: "pictures_",
+      video: "video_"
+    };
+
+    const MANIFEST_NAME = {
+      image: "images.json",
+      video: "videos.json"
+    };
 
     const HOLD_DURATION_MS = 10000;
 
@@ -440,15 +487,28 @@
     let holdTriggered = false;
 
     let isGalleryMode = false;
-    let galleryLoaded = false;
-    let videoGalleryLoaded = false;
-
     let currentGalleryType = "image";
 
-    let cachedFolderImages = [];
-    let cachedFolderVideos = [];
+    /* フォルダ単位のメディア管理 (Map<folderName, MediaItem[]>) */
+    const cachedLocalMedia = {
+      image: new Map(),
+      video: new Map()
+    };
 
-    let activeObjectUrls = [];
+    const cachedRemoteMedia = {
+      image: null,
+      video: null
+    };
+
+    const activeObjectUrls = {
+      image: [],
+      video: []
+    };
+
+    const selectedFolder = {
+      image: "ALL",
+      video: "ALL"
+    };
 
     let currentViewerImages = [];
     let currentViewerIndex = 0;
@@ -597,83 +657,101 @@
       );
     }
 
-    /* 画像・動画ファイルの抽出 */
+    /* フォルダ名のソート (pictures_1, pictures_2, ..., pictures_10) */
 
-    function extractPicturesFromFileList(fileList) {
-      const files = Array.from(fileList);
-
-      return files.filter((f) => {
-        const path = (
-          f.webkitRelativePath || f.name
-        ).replace(/\\/g, "/");
-
-        const inPictures1 =
-          path.includes("/pictures_1/") ||
-          path.startsWith("pictures_1/");
-
-        return inPictures1 && IMAGE_EXT_REGEX.test(f.name);
-      });
+    function sortFolderNames(names) {
+      return names.slice().sort((a, b) =>
+        a.localeCompare(b, "ja", { numeric: true })
+      );
     }
 
-    function extractVideosFromFileList(fileList) {
-      const files = Array.from(fileList);
+    /* パスから対象フォルダ名 (pictures_N / video_N) を抽出 */
 
-      return files.filter((f) => {
-        const path = (
-          f.webkitRelativePath || f.name
-        ).replace(/\\/g, "/");
+    function detectTargetFolderFromPath(relativePath, type) {
+      const segments = relativePath.replace(/\\/g, "/").split("/");
+      const regex = FOLDER_REGEX[type];
 
-        const inVideo1 =
-          path.includes("/video_1/") ||
-          path.startsWith("video_1/");
+      for (const seg of segments.slice(0, -1)) {
+        if (regex.test(seg)) {
+          return seg;
+        }
+      }
 
-        return inVideo1 && VIDEO_EXT_REGEX.test(f.name);
-      });
+      return null;
     }
 
-    /* オブジェクトURLの管理 */
+    /* ファイルリストから対象メディアをフォルダ別に抽出 */
 
-    function clearCachedObjectUrls() {
-      activeObjectUrls.forEach((url) => {
+    function groupFilesByTargetFolder(fileList, type, allowFlatFallback = false) {
+      const extRegex = type === "image" ? IMAGE_EXT_REGEX : VIDEO_EXT_REGEX;
+      const folderMap = new Map();
+
+      for (const file of Array.from(fileList)) {
+        if (!extRegex.test(file.name)) {
+          continue;
+        }
+
+        const relPath = (file.webkitRelativePath || file.name).replace(/\\/g, "/");
+        let folderName = detectTargetFolderFromPath(relPath, type);
+
+        if (!folderName) {
+          if (!allowFlatFallback) {
+            continue;
+          }
+
+          const segments = relPath.split("/");
+          folderName = segments.length > 1 ? segments[0] : `${FOLDER_PREFIX[type]}selected`;
+        }
+
+        if (!folderMap.has(folderName)) {
+          folderMap.set(folderName, []);
+        }
+
+        folderMap.get(folderName).push(file);
+      }
+
+      return folderMap;
+    }
+
+    /* オブジェクトURLの管理 (画像と動画で独立管理) */
+
+    function clearCachedObjectUrls(type) {
+      activeObjectUrls[type].forEach((url) => {
         URL.revokeObjectURL(url);
       });
 
-      activeObjectUrls = [];
+      activeObjectUrls[type] = [];
     }
 
-    function createCachedMedia(files) {
-      return files
-        .slice()
-        .sort((a, b) => a.name.localeCompare(b.name, "ja"))
-        .map((f) => {
-          const url = URL.createObjectURL(f);
+    function setCachedLocalMedia(type, fileFolderMap) {
+      clearCachedObjectUrls(type);
+      cachedLocalMedia[type] = new Map();
 
-          activeObjectUrls.push(url);
+      const sortedFolders = sortFolderNames(Array.from(fileFolderMap.keys()));
+
+      for (const folderName of sortedFolders) {
+        const files = fileFolderMap.get(folderName)
+          .slice()
+          .sort((a, b) => a.name.localeCompare(b.name, "ja", { numeric: true }));
+
+        const items = files.map((file) => {
+          const url = URL.createObjectURL(file);
+          activeObjectUrls[type].push(url);
 
           return {
-            name: f.name,
-            url: url
+            name: file.name,
+            url,
+            folder: folderName
           };
         });
+
+        cachedLocalMedia[type].set(folderName, items);
+      }
+
+      selectedFolder[type] = "ALL";
     }
 
-    function setCachedFolderImages(files) {
-      clearCachedObjectUrls();
-
-      cachedFolderImages = createCachedMedia(files);
-
-      cachedFolderVideos = [];
-    }
-
-    function setCachedFolderVideos(files) {
-      clearCachedObjectUrls();
-
-      cachedFolderVideos = createCachedMedia(files);
-
-      cachedFolderImages = [];
-    }
-
-    /* フォルダ選択によるカード読み込み */
+    /* フォルダ選択によるカード＆メディア一括読み込み */
 
     async function handleFolderSelect(event) {
       const files = Array.from(event.target.files);
@@ -732,22 +810,22 @@
         }
       }
 
-      const pictureFiles = extractPicturesFromFileList(files);
-      const videoFiles = extractVideosFromFileList(files);
+      const imageFolderMap = groupFilesByTargetFolder(files, "image", false);
+      const videoFolderMap = groupFilesByTargetFolder(files, "video", false);
 
-      if (pictureFiles.length > 0) {
-        setCachedFolderImages(pictureFiles);
+      if (imageFolderMap.size > 0) {
+        setCachedLocalMedia("image", imageFolderMap);
 
         if (isGalleryMode && currentGalleryType === "image") {
-          renderGallery(cachedFolderImages);
+          renderCurrentGallery("image", cachedLocalMedia.image);
         }
       }
 
-      if (videoFiles.length > 0) {
-        setCachedFolderVideos(videoFiles);
+      if (videoFolderMap.size > 0) {
+        setCachedLocalMedia("video", videoFolderMap);
 
         if (isGalleryMode && currentGalleryType === "video") {
-          renderVideoGallery(cachedFolderVideos);
+          renderCurrentGallery("video", cachedLocalMedia.video);
         }
       }
     }
@@ -879,22 +957,24 @@
       document.body.style.overflow = "";
     }
 
-    /* 連番画像・動画のグループ化 */
+    /* 連番画像・動画のグループ化 (フォルダ単位でキーを分離) */
 
-    function groupGalleryImages(images) {
+    function groupGalleryMedia(items) {
       const groups = new Map();
 
-      for (const image of images) {
-        const match = image.name.match(
+      for (const item of items) {
+        const folderPrefix = item.folder ? `${item.folder}::` : "";
+        const match = item.name.match(
           /^(.*?)(?:_(\d+))?(\.[^.]+)$/
         );
 
         if (!match) {
-          const key = `single:${image.name}`;
+          const key = `${folderPrefix}single:${item.name}`;
 
           groups.set(key, {
-            name: image.name,
-            images: [image]
+            name: item.name,
+            folder: item.folder || "",
+            images: [item]
           });
 
           continue;
@@ -909,17 +989,18 @@
         const extension = match[3].toLowerCase();
 
         const key =
-          `${baseName.toLowerCase()}${extension}`;
+          `${folderPrefix}${baseName.toLowerCase()}${extension}`;
 
         if (!groups.has(key)) {
           groups.set(key, {
             name: baseName + match[3],
+            folder: item.folder || "",
             images: []
           });
         }
 
         groups.get(key).images.push({
-          ...image,
+          ...item,
           sequenceNumber
         });
       }
@@ -933,19 +1014,106 @@
 
             return (
               numberDifference ||
-              a.name.localeCompare(b.name, "ja")
+              a.name.localeCompare(b.name, "ja", { numeric: true })
             );
           });
 
           return group;
         })
-        .sort((a, b) =>
-          a.name.localeCompare(
+        .sort((a, b) => {
+          const folderDiff = a.folder.localeCompare(
+            b.folder,
+            "ja",
+            { numeric: true }
+          );
+
+          if (folderDiff !== 0) {
+            return folderDiff;
+          }
+
+          return a.name.localeCompare(
             b.name,
             "ja",
             { numeric: true }
-          )
-        );
+          );
+        });
+    }
+
+    /* フォルダ切り替えタブ描画 */
+
+    function renderFolderTabs(type, folderMap) {
+      const tabsEl = document.getElementById("gallery-folder-tabs");
+      tabsEl.innerHTML = "";
+
+      if (!folderMap || folderMap.size === 0) {
+        return;
+      }
+
+      const folderNames = sortFolderNames(Array.from(folderMap.keys()));
+
+      if (!folderNames.includes(selectedFolder[type])) {
+        selectedFolder[type] = "ALL";
+      }
+
+      const totalCount = folderNames.reduce(
+        (sum, name) => sum + folderMap.get(name).length,
+        0
+      );
+
+      const createTab = (key, label) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "gallery-folder-tab";
+        if (selectedFolder[type] === key) {
+          btn.classList.add("active");
+        }
+        btn.textContent = label;
+        btn.addEventListener("click", () => {
+          selectedFolder[type] = key;
+          renderCurrentGallery(type, folderMap);
+        });
+        return btn;
+      };
+
+      if (folderNames.length > 1) {
+        tabsEl.appendChild(createTab("ALL", `すべて (${totalCount})`));
+      }
+
+      for (const name of folderNames) {
+        const count = folderMap.get(name).length;
+        tabsEl.appendChild(createTab(name, `${name} (${count})`));
+      }
+    }
+
+    /* 現在のタブに応じたメディア配列の取得 */
+
+    function getItemsForSelectedFolder(type, folderMap) {
+      const folderNames = sortFolderNames(Array.from(folderMap.keys()));
+      const current = selectedFolder[type];
+
+      if (current === "ALL" || !folderMap.has(current)) {
+        const allItems = [];
+        for (const name of folderNames) {
+          allItems.push(...folderMap.get(name));
+        }
+        return allItems;
+      }
+
+      return folderMap.get(current) || [];
+    }
+
+    /* 画像・動画ギャラリー共通描画 */
+
+    function renderCurrentGallery(type, folderMap) {
+      renderFolderTabs(type, folderMap);
+
+      const items = folderMap ? getItemsForSelectedFolder(type, folderMap) : [];
+
+      if (type === "image") {
+        renderGallery(items);
+      } else {
+        renderVideoGallery(items);
+      }
     }
 
     /* 画像ギャラリー表示 */
@@ -963,7 +1131,7 @@
 
       if (!images || images.length === 0) {
         statusEl.textContent =
-          "pictures_1 フォルダ内の画像が見つかりませんでした。";
+          "pictures_1 などの画像フォルダ内の画像が見つかりませんでした。";
 
         fallbackEl.style.display = "block";
 
@@ -974,7 +1142,7 @@
 
       fallbackEl.style.display = "block";
 
-      const imageGroups = groupGalleryImages(images);
+      const imageGroups = groupGalleryMedia(images);
 
       for (const group of imageGroups) {
         const item = document.createElement("div");
@@ -1007,8 +1175,6 @@
 
         gridEl.appendChild(item);
       }
-
-      galleryLoaded = true;
     }
 
     /* 動画ギャラリー表示 */
@@ -1026,7 +1192,7 @@
 
       if (!videos || videos.length === 0) {
         statusEl.textContent =
-          "video_1 フォルダ内の動画が見つかりませんでした。";
+          "video_1 などの動画フォルダ内の動画が見つかりませんでした。";
 
         fallbackEl.style.display = "block";
 
@@ -1037,7 +1203,7 @@
 
       fallbackEl.style.display = "block";
 
-      const videoGroups = groupGalleryImages(videos);
+      const videoGroups = groupGalleryMedia(videos);
 
       for (const group of videoGroups) {
         const item = document.createElement("div");
@@ -1056,11 +1222,6 @@
         video.preload = "metadata";
 
         video.setAttribute("aria-label", group.name);
-
-        /*
-          動画の先頭付近を読み込み、
-          サムネイルとして表示する。
-        */
 
         video.addEventListener("loadedmetadata", () => {
           if (video.duration > 0) {
@@ -1101,14 +1262,12 @@
 
         gridEl.appendChild(item);
       }
-
-      videoGalleryLoaded = true;
     }
 
-    /* images.json から画像を取得 */
+    /* 指定フォルダ内のメディア取得 (マニフェスト -> ディレクトリ一覧 -> GitHub API) */
 
-    async function fetchGalleryFromManifest() {
-      const res = await fetch("./pictures_1/images.json");
+    async function fetchMediaFromManifest(type, folderName) {
+      const res = await fetch(`./${folderName}/${MANIFEST_NAME[type]}`);
 
       if (!res.ok) {
         throw new Error("No manifest");
@@ -1120,57 +1279,27 @@
         throw new Error("Invalid manifest");
       }
 
-      return list
-        .filter(
-          (name) =>
-            typeof name === "string" &&
-            IMAGE_EXT_REGEX.test(name)
-        )
-        .map((name) => ({
-          name,
-          url:
-            name.startsWith("./") ||
-            name.startsWith("http")
-              ? name
-              : `./pictures_1/${name}`
-        }));
-    }
-
-    /* videos.json から動画を取得 */
-
-    async function fetchVideoFromManifest() {
-      const res = await fetch("./video_1/videos.json");
-
-      if (!res.ok) {
-        throw new Error("No manifest");
-      }
-
-      const list = await res.json();
-
-      if (!Array.isArray(list)) {
-        throw new Error("Invalid manifest");
-      }
+      const extRegex = type === "image" ? IMAGE_EXT_REGEX : VIDEO_EXT_REGEX;
 
       return list
         .filter(
           (name) =>
             typeof name === "string" &&
-            VIDEO_EXT_REGEX.test(name)
+            extRegex.test(name)
         )
         .map((name) => ({
           name,
+          folder: folderName,
           url:
             name.startsWith("./") ||
             name.startsWith("http")
               ? name
-              : `./video_1/${name}`
+              : `./${folderName}/${name}`
         }));
     }
 
-    /* ディレクトリ一覧から画像を取得 */
-
-    async function fetchGalleryFromDirectoryListing() {
-      const res = await fetch("./pictures_1/");
+    async function fetchMediaFromDirectoryListing(type, folderName) {
+      const res = await fetch(`./${folderName}/`);
 
       if (!res.ok) {
         throw new Error("No directory listing");
@@ -1187,7 +1316,8 @@
         doc.querySelectorAll("a[href]")
       );
 
-      const images = [];
+      const extRegex = type === "image" ? IMAGE_EXT_REGEX : VIDEO_EXT_REGEX;
+      const items = [];
 
       for (const a of links) {
         const href = a.getAttribute("href");
@@ -1195,7 +1325,7 @@
         if (
           !href ||
           href === "../" ||
-          !IMAGE_EXT_REGEX.test(href.split("?")[0])
+          !extRegex.test(href.split("?")[0])
         ) {
           continue;
         }
@@ -1210,219 +1340,246 @@
           cleanHref.startsWith("http") ||
           cleanHref.startsWith("/")
             ? cleanHref
-            : `./pictures_1/${cleanHref.replace(/^\.\/?/, "")}`;
+            : `./${folderName}/${cleanHref.replace(/^\.\/?/, "")}`;
 
-        images.push({ name, url });
+        items.push({ name, url, folder: folderName });
       }
 
-      if (images.length === 0) {
-        throw new Error("No images in directory listing");
+      if (items.length === 0) {
+        throw new Error("No media in directory listing");
       }
 
-      return images;
+      return items;
     }
 
-    /* ディレクトリ一覧から動画を取得 */
-
-    async function fetchVideoFromDirectoryListing() {
-      const res = await fetch("./video_1/");
+    async function fetchMediaFromGitHubApi(type, folderName) {
+      const res = await fetch(
+        `https://api.github.com/repos/${GITHUB_REPO}/contents/${encodeURIComponent(folderName)}`
+      );
 
       if (!res.ok) {
-        throw new Error("No directory listing");
+        throw new Error("GitHub API failed");
+      }
+
+      const items = await res.json();
+
+      if (!Array.isArray(items)) {
+        throw new Error("Not a directory");
+      }
+
+      const extRegex = type === "image" ? IMAGE_EXT_REGEX : VIDEO_EXT_REGEX;
+
+      return items
+        .filter(
+          (item) =>
+            item.type === "file" &&
+            extRegex.test(item.name)
+        )
+        .map((item) => ({
+          name: item.name,
+          folder: folderName,
+          url:
+            item.download_url ||
+            `./${folderName}/${encodeURIComponent(item.name)}`
+        }));
+    }
+
+    async function fetchMediaInFolder(type, folderName) {
+      const loaders = [
+        () => fetchMediaFromManifest(type, folderName),
+        () => fetchMediaFromDirectoryListing(type, folderName),
+        () => fetchMediaFromGitHubApi(type, folderName)
+      ];
+
+      for (const loader of loaders) {
+        try {
+          const items = await loader();
+          if (items.length > 0) {
+            return items;
+          }
+        } catch (e) {
+          // 次の読み込み手段へフォールバック
+        }
+      }
+
+      return [];
+    }
+
+    /* リモート上のフォルダ一覧を検出 */
+
+    async function discoverFoldersFromManifest(type) {
+      const res = await fetch("./folders.json");
+      if (!res.ok) {
+        throw new Error("No folders.json");
+      }
+
+      const data = await res.json();
+      const rawList = Array.isArray(data)
+        ? data
+        : (data && Array.isArray(data[type === "image" ? "pictures" : "videos"])
+          ? data[type === "image" ? "pictures" : "videos"]
+          : []);
+
+      const regex = FOLDER_REGEX[type];
+      const matched = rawList.filter(
+        (name) => typeof name === "string" && regex.test(name)
+      );
+
+      if (matched.length === 0) {
+        throw new Error("No matching folders in folders.json");
+      }
+
+      return sortFolderNames(Array.from(new Set(matched)));
+    }
+
+    async function discoverFoldersFromRootListing(type) {
+      const res = await fetch("./");
+      if (!res.ok) {
+        throw new Error("No root listing");
       }
 
       const html = await res.text();
-
-      const doc = new DOMParser().parseFromString(
-        html,
-        "text/html"
-      );
-
-      const links = Array.from(
-        doc.querySelectorAll("a[href]")
-      );
-
-      const videos = [];
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      const links = Array.from(doc.querySelectorAll("a[href]"));
+      const regex = FOLDER_REGEX[type];
+      const found = new Set();
 
       for (const a of links) {
         const href = a.getAttribute("href");
+        if (!href) continue;
 
-        if (
-          !href ||
-          href === "../" ||
-          !VIDEO_EXT_REGEX.test(href.split("?")[0])
-        ) {
-          continue;
+        const clean = href.split("?")[0].replace(/\/+$/, "");
+        const base = decodeURIComponent(clean.split("/").pop());
+
+        if (regex.test(base)) {
+          found.add(base);
+        }
+      }
+
+      if (found.size === 0) {
+        throw new Error("No folders in root listing");
+      }
+
+      return sortFolderNames(Array.from(found));
+    }
+
+    async function discoverFoldersFromGitHubRoot(type) {
+      const res = await fetch(
+        `https://api.github.com/repos/${GITHUB_REPO}/contents`
+      );
+
+      if (!res.ok) {
+        throw new Error("GitHub root API failed");
+      }
+
+      const items = await res.json();
+      if (!Array.isArray(items)) {
+        throw new Error("Invalid root response");
+      }
+
+      const regex = FOLDER_REGEX[type];
+      const matched = items
+        .filter((item) => item.type === "dir" && regex.test(item.name))
+        .map((item) => item.name);
+
+      if (matched.length === 0) {
+        throw new Error("No matching folders in GitHub root");
+      }
+
+      return sortFolderNames(matched);
+    }
+
+    /* 連番プローブによるフォールバック (pictures_1, pictures_2, ... を順次確認) */
+
+    async function probeSequentialFolders(type) {
+      const folderMap = new Map();
+      const prefix = FOLDER_PREFIX[type];
+      const MAX_PROBE = 50;
+
+      for (let i = 1; i <= MAX_PROBE; i++) {
+        const folderName = `${prefix}${i}`;
+        const items = await fetchMediaInFolder(type, folderName);
+
+        if (items.length === 0) {
+          break;
         }
 
-        const cleanHref = href.split("?")[0];
+        folderMap.set(folderName, items);
+      }
 
-        const name = decodeURIComponent(
-          cleanHref.split("/").pop()
+      return folderMap;
+    }
+
+    /* 画像・動画のリモート一括読み込み */
+
+    async function loadGalleryMedia(type) {
+      const statusEl = document.getElementById("gallery-status");
+      const fallbackEl = document.getElementById(
+        type === "image" ? "gallery-fallback" : "video-gallery-fallback"
+      );
+
+      if (cachedLocalMedia[type].size > 0) {
+        renderCurrentGallery(type, cachedLocalMedia[type]);
+        return;
+      }
+
+      if (cachedRemoteMedia[type] && cachedRemoteMedia[type].size > 0) {
+        renderCurrentGallery(type, cachedRemoteMedia[type]);
+        return;
+      }
+
+      statusEl.textContent = `${FOLDER_PREFIX[type]}* を読み込み中...`;
+      fallbackEl.style.display = "none";
+      document.getElementById("gallery-folder-tabs").innerHTML = "";
+
+      const discoverers = [
+        () => discoverFoldersFromManifest(type),
+        () => discoverFoldersFromRootListing(type),
+        () => discoverFoldersFromGitHubRoot(type)
+      ];
+
+      let folderNames = [];
+
+      for (const discover of discoverers) {
+        try {
+          folderNames = await discover();
+          if (folderNames.length > 0) {
+            break;
+          }
+        } catch (e) {
+          // 次の検出手段へフォールバック
+        }
+      }
+
+      let folderMap = new Map();
+
+      if (folderNames.length > 0) {
+        const results = await Promise.all(
+          folderNames.map(async (name) => ({
+            name,
+            items: await fetchMediaInFolder(type, name)
+          }))
         );
 
-        const url =
-          cleanHref.startsWith("http") ||
-          cleanHref.startsWith("/")
-            ? cleanHref
-            : `./video_1/${cleanHref.replace(/^\.\/?/, "")}`;
-
-        videos.push({ name, url });
+        for (const result of results) {
+          if (result.items.length > 0) {
+            folderMap.set(result.name, result.items);
+          }
+        }
+      } else {
+        folderMap = await probeSequentialFolders(type);
       }
 
-      if (videos.length === 0) {
-        throw new Error("No videos in directory listing");
-      }
-
-      return videos;
-    }
-
-    /* GitHub APIから画像を取得 */
-
-    async function fetchGalleryFromGitHubApi() {
-      const res = await fetch(
-        "https://api.github.com/repos/yuto-star0721/how-to-make-okazu/contents/pictures_1"
-      );
-
-      if (!res.ok) {
-        throw new Error("GitHub API failed");
-      }
-
-      const items = await res.json();
-
-      if (!Array.isArray(items)) {
-        throw new Error("Not a directory");
-      }
-
-      return items
-        .filter(
-          (item) =>
-            item.type === "file" &&
-            IMAGE_EXT_REGEX.test(item.name)
-        )
-        .map((item) => ({
-          name: item.name,
-          url:
-            item.download_url ||
-            `./pictures_1/${encodeURIComponent(item.name)}`
-        }));
-    }
-
-    /* GitHub APIから動画を取得 */
-
-    async function fetchVideoFromGitHubApi() {
-      const res = await fetch(
-        "https://api.github.com/repos/yuto-star0721/how-to-make-okazu/contents/video_1"
-      );
-
-      if (!res.ok) {
-        throw new Error("GitHub API failed");
-      }
-
-      const items = await res.json();
-
-      if (!Array.isArray(items)) {
-        throw new Error("Not a directory");
-      }
-
-      return items
-        .filter(
-          (item) =>
-            item.type === "file" &&
-            VIDEO_EXT_REGEX.test(item.name)
-        )
-        .map((item) => ({
-          name: item.name,
-          url:
-            item.download_url ||
-            `./video_1/${encodeURIComponent(item.name)}`
-        }));
-    }
-
-    /* 画像の読み込み */
-
-    async function loadGalleryImages() {
-      const statusEl = document.getElementById("gallery-status");
-
-      const fallbackEl = document.getElementById(
-        "gallery-fallback"
-      );
-
-      if (cachedFolderImages.length > 0) {
-        renderGallery(cachedFolderImages);
+      if (folderMap.size > 0) {
+        cachedRemoteMedia[type] = folderMap;
+        renderCurrentGallery(type, folderMap);
         return;
       }
 
-      statusEl.textContent = "pictures_1 を読み込み中...";
-
-      fallbackEl.style.display = "none";
-
-      const loaders = [
-        fetchGalleryFromManifest,
-        fetchGalleryFromDirectoryListing,
-        fetchGalleryFromGitHubApi
-      ];
-
-      for (const loader of loaders) {
-        try {
-          const images = await loader();
-
-          if (images.length > 0) {
-            renderGallery(images);
-            return;
-          }
-
-        } catch (e) {
-          // 次の読み込み手段へフォールバック
-        }
-      }
-
       statusEl.textContent =
-        "自動読み込みできませんでした。下のボタンからフォルダを選択してください。";
-
-      fallbackEl.style.display = "block";
-    }
-
-    /* 動画の読み込み */
-
-    async function loadGalleryVideos() {
-      const statusEl = document.getElementById("gallery-status");
-
-      const fallbackEl = document.getElementById(
-        "video-gallery-fallback"
-      );
-
-      if (cachedFolderVideos.length > 0) {
-        renderVideoGallery(cachedFolderVideos);
-        return;
-      }
-
-      statusEl.textContent = "video_1 を読み込み中...";
-
-      fallbackEl.style.display = "none";
-
-      const loaders = [
-        fetchVideoFromManifest,
-        fetchVideoFromDirectoryListing,
-        fetchVideoFromGitHubApi
-      ];
-
-      for (const loader of loaders) {
-        try {
-          const videos = await loader();
-
-          if (videos.length > 0) {
-            renderVideoGallery(videos);
-            return;
-          }
-
-        } catch (e) {
-          // 次の読み込み手段へフォールバック
-        }
-      }
-
-      statusEl.textContent =
-        "動画を自動読み込みできませんでした。下のボタンからフォルダを選択してください。";
+        type === "image"
+          ? "自動読み込みできませんでした。下のボタンからフォルダを選択してください。"
+          : "動画を自動読み込みできませんでした。下のボタンからフォルダを選択してください。";
 
       fallbackEl.style.display = "block";
     }
@@ -1431,38 +1588,20 @@
 
     function handleGalleryFolderSelect(event) {
       const files = Array.from(event.target.files);
+      const folderMap = groupFilesByTargetFolder(files, "image", true);
 
-      let pictureFiles =
-        extractPicturesFromFileList(files);
-
-      if (pictureFiles.length === 0) {
-        pictureFiles = files.filter((f) =>
-          IMAGE_EXT_REGEX.test(f.name)
-        );
-      }
-
-      setCachedFolderImages(pictureFiles);
-
-      renderGallery(cachedFolderImages);
+      setCachedLocalMedia("image", folderMap);
+      renderCurrentGallery("image", cachedLocalMedia.image);
     }
 
     /* 動画フォルダの直接選択 */
 
     function handleGalleryVideoFolderSelect(event) {
       const files = Array.from(event.target.files);
+      const folderMap = groupFilesByTargetFolder(files, "video", true);
 
-      let videoFiles =
-        extractVideosFromFileList(files);
-
-      if (videoFiles.length === 0) {
-        videoFiles = files.filter((f) =>
-          VIDEO_EXT_REGEX.test(f.name)
-        );
-      }
-
-      setCachedFolderVideos(videoFiles);
-
-      renderVideoGallery(cachedFolderVideos);
+      setCachedLocalMedia("video", folderMap);
+      renderCurrentGallery("video", cachedLocalMedia.video);
     }
 
     /* 画像・動画モード切り替え */
@@ -1501,13 +1640,7 @@
 
         videoFallback.style.display = "none";
 
-        if (cachedFolderImages.length > 0) {
-          renderGallery(cachedFolderImages);
-        } else if (!galleryLoaded) {
-          loadGalleryImages();
-        } else {
-          loadGalleryImages();
-        }
+        loadGalleryMedia("image");
 
       } else {
         videoButton.classList.add("active");
@@ -1516,13 +1649,7 @@
 
         imageFallback.style.display = "none";
 
-        if (cachedFolderVideos.length > 0) {
-          renderVideoGallery(cachedFolderVideos);
-        } else if (!videoGalleryLoaded) {
-          loadGalleryVideos();
-        } else {
-          loadGalleryVideos();
-        }
+        loadGalleryMedia("video");
       }
     }
 
@@ -1793,6 +1920,12 @@
 
     </div>
 
+    <!-- フォルダ切り替えタブ -->
+    <div
+      class="gallery-folder-tabs"
+      id="gallery-folder-tabs"
+    ></div>
+
     <p
       class="gallery-status"
       id="gallery-status"
@@ -1804,7 +1937,7 @@
       id="gallery-fallback"
       style="display: none;"
     >
-      pictures_1 フォルダを選択して読み込む
+      pictures_1 / 親フォルダを選択して読み込む
 
       <input
         type="file"
@@ -1820,7 +1953,7 @@
       id="video-gallery-fallback"
       style="display: none;"
     >
-      video_1 フォルダを選択して読み込む
+      video_1 / 親フォルダを選択して読み込む
 
       <input
         type="file"
