@@ -215,6 +215,44 @@
       max-width: 320px;
       margin-top: 12px;
     }
+    /* 画像をクリックしたときの全画面表示 */
+    .image-viewer {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      align-items: center;
+      justify-content: center;
+      padding: 48px 20px 20px;
+      box-sizing: border-box;
+      background-color: rgba(0, 0, 0, 0.95);
+    }
+    .image-viewer.is-open {
+      display: flex;
+    }
+    .image-viewer img {
+      display: block;
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+    }
+    .image-viewer-close {
+      position: absolute;
+      top: 12px;
+      right: 20px;
+      padding: 6px 12px;
+      color: #ffffff;
+      background: transparent;
+      border: 1px solid #ffffff;
+      border-radius: 6px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .gallery-item img {
+      cursor: zoom-in;
+    }
   </style>
   <script>
     const IMAGE_EXT_REGEX = /\.(png|jpe?g|gif|webp|avif|svg|bmp)$/i;
@@ -392,6 +430,25 @@
       }
     }
 
+    function openImageViewer(src, alt) {
+      const viewer = document.getElementById("image-viewer");
+      const viewerImage = document.getElementById("image-viewer-image");
+      viewerImage.src = src;
+      viewerImage.alt = alt || "拡大画像";
+      viewer.classList.add("is-open");
+      viewer.setAttribute("aria-hidden", "false");
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeImageViewer() {
+      const viewer = document.getElementById("image-viewer");
+      const viewerImage = document.getElementById("image-viewer-image");
+      viewer.classList.remove("is-open");
+      viewer.setAttribute("aria-hidden", "true");
+      viewerImage.src = "";
+      document.body.style.overflow = "";
+    }
+
     function renderGallery(images) {
       const gridEl = document.getElementById("gallery-grid");
       const statusEl = document.getElementById("gallery-status");
@@ -415,6 +472,7 @@
         img.src = imgData.url;
         img.alt = imgData.name || "";
         img.loading = "lazy";
+        img.addEventListener("click", () => openImageViewer(img.src, img.alt));
 
         item.appendChild(img);
         gridEl.appendChild(item);
@@ -572,6 +630,12 @@
 
     window.addEventListener("blur", cancelHoldTimer);
 
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeImageViewer();
+      }
+    });
+
     window.addEventListener("DOMContentLoaded", autoLoadAllCards);
   </script>
 </head>
@@ -657,6 +721,20 @@
       <input type="file" webkitdirectory multiple onchange="handleGalleryFolderSelect(event)">
     </label>
     <div class="gallery-grid" id="gallery-grid"></div>
+  </div>
+
+  <!-- 画像クリック時の全画面ビューア -->
+  <div
+    class="image-viewer"
+    id="image-viewer"
+    role="dialog"
+    aria-modal="true"
+    aria-label="画像の拡大表示"
+    aria-hidden="true"
+    onclick="closeImageViewer()"
+  >
+    <button type="button" class="image-viewer-close" onclick="event.stopPropagation(); closeImageViewer()">閉じる ✕</button>
+    <img id="image-viewer-image" alt="拡大画像" onclick="event.stopPropagation()">
   </div>
 </body>
 </html>
