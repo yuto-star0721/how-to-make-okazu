@@ -223,7 +223,7 @@
     .gallery-mode-switch {
       display: flex;
       gap: 8px;
-      margin-bottom: 12px;
+      margin-bottom: 20px;
     }
 
     .gallery-mode-btn {
@@ -245,35 +245,6 @@
       color: #ffffff;
       background-color: #2563eb;
       border-color: #1d4ed8;
-    }
-
-    /* フォルダ切り替えタブ */
-    .gallery-folder-tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 20px;
-    }
-
-    .gallery-folder-tab {
-      padding: 6px 14px;
-      font-size: 13px;
-      font-weight: bold;
-      color: #475569;
-      background-color: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-radius: 999px;
-      cursor: pointer;
-    }
-
-    .gallery-folder-tab:hover {
-      background-color: #f1f5f9;
-    }
-
-    .gallery-folder-tab.active {
-      color: #ffffff;
-      background-color: #0f172a;
-      border-color: #0f172a;
     }
 
     .gallery-grid {
@@ -503,11 +474,6 @@
     const activeObjectUrls = {
       image: [],
       video: []
-    };
-
-    const selectedFolder = {
-      image: new Set(["ALL"]),
-      video: new Set(["ALL"])
     };
 
     let currentViewerImages = [];
@@ -747,8 +713,6 @@
 
         cachedLocalMedia[type].set(folderName, items);
       }
-
-      selectedFolder[type] = new Set(["ALL"]);
     }
 
     /* フォルダ選択によるカード＆メディア一括読み込み */
@@ -1039,115 +1003,17 @@
         });
     }
 
-    /* フォルダ切り替えタブ描画 (複数選択対応) */
-
-    function renderFolderTabs(type, folderMap) {
-      const tabsEl = document.getElementById("gallery-folder-tabs");
-      tabsEl.innerHTML = "";
-
-      if (!folderMap || folderMap.size === 0) {
-        return;
-      }
-
-      const folderNames = sortFolderNames(Array.from(folderMap.keys()));
-      const currentSelection = selectedFolder[type];
-
-      if (!currentSelection.has("ALL")) {
-        for (const name of Array.from(currentSelection)) {
-          if (!folderNames.includes(name)) {
-            currentSelection.delete(name);
-          }
-        }
-
-        if (currentSelection.size === 0) {
-          currentSelection.add("ALL");
-        }
-      }
-
-      const totalCount = folderNames.reduce(
-        (sum, name) => sum + folderMap.get(name).length,
-        0
-      );
-
-      const createTab = (key, label) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "gallery-folder-tab";
-
-        const isActive =
-          key === "ALL"
-            ? currentSelection.has("ALL")
-            : currentSelection.has(key) ||
-              (folderNames.length === 1 && currentSelection.has("ALL"));
-
-        if (isActive) {
-          btn.classList.add("active");
-        }
-
-        btn.textContent = label;
-        btn.addEventListener("click", () => {
-          if (key === "ALL") {
-            selectedFolder[type] = new Set(["ALL"]);
-          } else {
-            if (currentSelection.has("ALL")) {
-              currentSelection.delete("ALL");
-            }
-
-            if (currentSelection.has(key)) {
-              currentSelection.delete(key);
-            } else {
-              currentSelection.add(key);
-            }
-
-            if (currentSelection.size === 0) {
-              currentSelection.add("ALL");
-            }
-          }
-
-          renderCurrentGallery(type, folderMap);
-        });
-        return btn;
-      };
-
-      if (folderNames.length > 1) {
-        tabsEl.appendChild(createTab("ALL", `すべて (${totalCount})`));
-      }
-
-      for (const name of folderNames) {
-        const count = folderMap.get(name).length;
-        tabsEl.appendChild(createTab(name, `${name} (${count})`));
-      }
-    }
-
-    /* 現在のタブに応じたメディア配列の取得 */
-
-    function getItemsForSelectedFolder(type, folderMap) {
-      const folderNames = sortFolderNames(Array.from(folderMap.keys()));
-      const current = selectedFolder[type];
-
-      if (current.has("ALL")) {
-        const allItems = [];
-        for (const name of folderNames) {
-          allItems.push(...folderMap.get(name));
-        }
-        return allItems;
-      }
-
-      const selectedItems = [];
-      for (const name of folderNames) {
-        if (current.has(name) && folderMap.has(name)) {
-          selectedItems.push(...folderMap.get(name));
-        }
-      }
-      return selectedItems;
-    }
-
-    /* 画像・動画ギャラリー共通描画 */
+    /* 画像・動画ギャラリー共通描画 (常に全フォルダを表示) */
 
     function renderCurrentGallery(type, folderMap) {
-      renderFolderTabs(type, folderMap);
+      const items = [];
 
-      const items = folderMap ? getItemsForSelectedFolder(type, folderMap) : [];
+      if (folderMap && folderMap.size > 0) {
+        const folderNames = sortFolderNames(Array.from(folderMap.keys()));
+        for (const name of folderNames) {
+          items.push(...folderMap.get(name));
+        }
+      }
 
       if (type === "image") {
         renderGallery(items);
@@ -1570,7 +1436,6 @@
 
       statusEl.textContent = `${FOLDER_PREFIX[type]}* を読み込み中...`;
       fallbackEl.style.display = "none";
-      document.getElementById("gallery-folder-tabs").innerHTML = "";
 
       const discoverers = [
         () => discoverFoldersFromManifest(type),
@@ -1959,12 +1824,6 @@
       </button>
 
     </div>
-
-    <!-- フォルダ切り替えタブ -->
-    <div
-      class="gallery-folder-tabs"
-      id="gallery-folder-tabs"
-    ></div>
 
     <p
       class="gallery-status"
