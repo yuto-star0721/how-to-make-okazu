@@ -506,8 +506,8 @@
     };
 
     const selectedFolder = {
-      image: "ALL",
-      video: "ALL"
+      image: new Set(["ALL"]),
+      video: new Set(["ALL"])
     };
 
     let currentViewerImages = [];
@@ -748,7 +748,7 @@
         cachedLocalMedia[type].set(folderName, items);
       }
 
-      selectedFolder[type] = "ALL";
+      selectedFolder[type] = new Set(["ALL"]);
     }
 
     /* フォルダ選択によるカード＆メディア一括読み込み */
@@ -1039,7 +1039,7 @@
         });
     }
 
-    /* フォルダ切り替えタブ描画 */
+    /* フォルダ切り替えタブ描画 (複数選択対応) */
 
     function renderFolderTabs(type, folderMap) {
       const tabsEl = document.getElementById("gallery-folder-tabs");
@@ -1050,9 +1050,18 @@
       }
 
       const folderNames = sortFolderNames(Array.from(folderMap.keys()));
+      const currentSelection = selectedFolder[type];
 
-      if (!folderNames.includes(selectedFolder[type])) {
-        selectedFolder[type] = "ALL";
+      if (!currentSelection.has("ALL")) {
+        for (const name of Array.from(currentSelection)) {
+          if (!folderNames.includes(name)) {
+            currentSelection.delete(name);
+          }
+        }
+
+        if (currentSelection.size === 0) {
+          currentSelection.add("ALL");
+        }
       }
 
       const totalCount = folderNames.reduce(
@@ -1064,12 +1073,37 @@
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "gallery-folder-tab";
-        if (selectedFolder[type] === key) {
+
+        const isActive =
+          key === "ALL"
+            ? currentSelection.has("ALL")
+            : currentSelection.has(key) ||
+              (folderNames.length === 1 && currentSelection.has("ALL"));
+
+        if (isActive) {
           btn.classList.add("active");
         }
+
         btn.textContent = label;
         btn.addEventListener("click", () => {
-          selectedFolder[type] = key;
+          if (key === "ALL") {
+            selectedFolder[type] = new Set(["ALL"]);
+          } else {
+            if (currentSelection.has("ALL")) {
+              currentSelection.delete("ALL");
+            }
+
+            if (currentSelection.has(key)) {
+              currentSelection.delete(key);
+            } else {
+              currentSelection.add(key);
+            }
+
+            if (currentSelection.size === 0) {
+              currentSelection.add("ALL");
+            }
+          }
+
           renderCurrentGallery(type, folderMap);
         });
         return btn;
@@ -1091,7 +1125,7 @@
       const folderNames = sortFolderNames(Array.from(folderMap.keys()));
       const current = selectedFolder[type];
 
-      if (current === "ALL" || !folderMap.has(current)) {
+      if (current.has("ALL")) {
         const allItems = [];
         for (const name of folderNames) {
           allItems.push(...folderMap.get(name));
@@ -1099,7 +1133,13 @@
         return allItems;
       }
 
-      return folderMap.get(current) || [];
+      const selectedItems = [];
+      for (const name of folderNames) {
+        if (current.has(name) && folderMap.has(name)) {
+          selectedItems.push(...folderMap.get(name));
+        }
+      }
+      return selectedItems;
     }
 
     /* 画像・動画ギャラリー共通描画 */
