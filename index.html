@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -229,6 +228,15 @@
 
     function goToTarget(url) {
       window.open(url, "_blank", "noopener,noreferrer");
+    }
+
+    function handleSearch() {
+      const searchInput = document.querySelector(".search-input");
+      const searchWord = searchInput.value.trim().toLowerCase();
+
+      if (searchWord === "i want to watch it more") {
+        toggleGalleryMode();
+      }
     }
 
     async function copyToClipboard(text, btn) {
@@ -569,15 +577,16 @@
 </head>
 <body>
   <div id="main-ui">
-    <!-- 検索欄（入力・ボタンのみ。検索処理は実装しない） -->
+    <!-- 検索欄（指定された合言葉で画像ギャラリーを表示） -->
     <div class="search-section">
       <input
         type="search"
         class="search-input"
         placeholder="検索ワードを入力..."
         aria-label="検索ワードを入力"
+        onkeydown="if (event.key === 'Enter') handleSearch()"
       >
-      <button type="button" class="search-btn">検索</button>
+      <button type="button" class="search-btn" onclick="handleSearch()">検索</button>
     </div>
 
     <div class="card-grid">
