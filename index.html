@@ -205,11 +205,26 @@
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
       aspect-ratio: 1 / 1;
     }
+    .gallery-item {
+      position: relative;
+      cursor: zoom-in;
+    }
     .gallery-item img {
       width: 100%;
       height: 100%;
       object-fit: cover;
       display: block;
+    }
+    .gallery-group-count {
+      position: absolute;
+      right: 10px;
+      bottom: 10px;
+      padding: 5px 9px;
+      color: #ffffff;
+      background: rgba(0, 0, 0, 0.72);
+      border-radius: 5px;
+      font-size: 13px;
+      font-weight: bold;
     }
     .gallery-fallback {
       max-width: 320px;
@@ -244,14 +259,58 @@
       right: 20px;
       padding: 6px 12px;
       color: #ffffff;
-      background: transparent;
+      background: rgba(0, 0, 0, 0.45);
       border: 1px solid #ffffff;
       border-radius: 6px;
       font-size: 16px;
       cursor: pointer;
+      z-index: 2;
     }
-    .gallery-item img {
-      cursor: zoom-in;
+    .image-viewer-nav {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 48px;
+      height: 64px;
+      color: #ffffff;
+      background: rgba(0, 0, 0, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.75);
+      border-radius: 8px;
+      font-size: 36px;
+      line-height: 1;
+      cursor: pointer;
+      z-index: 2;
+    }
+    .image-viewer-nav:disabled {
+      opacity: 0.3;
+      cursor: default;
+    }
+    .image-viewer-prev {
+      left: 18px;
+    }
+    .image-viewer-next {
+      right: 18px;
+    }
+    .image-viewer-counter {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: #ffffff;
+      background: rgba(0, 0, 0, 0.55);
+      padding: 5px 10px;
+      border-radius: 5px;
+      font-size: 14px;
+      z-index: 2;
+    }
+    @media (max-width: 600px) {
+      .image-viewer-nav {
+        width: 40px;
+        height: 54px;
+        font-size: 30px;
+      }
+      .image-viewer-prev { left: 8px; }
+      .image-viewer-next { right: 8px; }
     }
   </style>
   <script>
@@ -263,6 +322,8 @@
     let galleryLoaded = false;
     let cachedFolderImages = [];
     let activeObjectUrls = [];
+    let currentViewerImages = [];
+    let currentViewerIndex = 0;
 
     function goToTarget(url) {
       window.open(url, "_blank", "noopener,noreferrer");
@@ -430,14 +491,38 @@
       }
     }
 
-    function openImageViewer(src, alt) {
+    function openImageViewer(images, index) {
+      currentViewerImages = images;
+      currentViewerIndex = index;
+      updateImageViewer();
+
       const viewer = document.getElementById("image-viewer");
-      const viewerImage = document.getElementById("image-viewer-image");
-      viewerImage.src = src;
-      viewerImage.alt = alt || "拡大画像";
       viewer.classList.add("is-open");
       viewer.setAttribute("aria-hidden", "false");
       document.body.style.overflow = "hidden";
+    }
+
+    function updateImageViewer() {
+      if (currentViewerImages.length === 0) return;
+
+      const viewerImage = document.getElementById("image-viewer-image");
+      const previousButton = document.getElementById("image-viewer-prev");
+      const nextButton = document.getElementById("image-viewer-next");
+      const counter = document.getElementById("image-viewer-counter");
+      const currentImage = currentViewerImages[currentViewerIndex];
+
+      viewerImage.src = currentImage.url;
+      viewerImage.alt = currentImage.name || "拡大画像";
+      previousButton.disabled = currentViewerIndex === 0;
+      nextButton.disabled = currentViewerIndex === currentViewerImages.length - 1;
+      counter.textContent = `${currentViewerIndex + 1} / ${currentViewerImages.length}`;
+    }
+
+    function moveImageViewer(direction) {
+      const nextIndex = currentViewerIndex + direction;
+      if (nextIndex < 0 || nextIndex >= currentViewerImages.length) return;
+      currentViewerIndex = nextIndex;
+      updateImageViewer();
     }
 
     function closeImageViewer() {
@@ -446,7 +531,42 @@
       viewer.classList.remove("is-open");
       viewer.setAttribute("aria-hidden", "true");
       viewerImage.src = "";
+      currentViewerImages = [];
+      currentViewerIndex = 0;
       document.body.style.overflow = "";
+    }
+
+    function groupGalleryImages(images) {
+      const groups = new Map();
+
+      for (const image of images) {
+        const match = image.name.match(/^(.*?)(?:_(\d+))?(\.[^.]+)$/);
+        if (!match) {
+          const key = `single:${image.name}`;
+          groups.set(key, { name: image.name, images: [image] });
+          continue;
+        }
+
+        const baseName = match[1];
+        const sequenceNumber = match[2] ? Number(match[2]) : 1;
+        const extension = match[3].toLowerCase();
+        const key = `${baseName.toLowerCase()}${extension}`;
+
+        if (!groups.has(key)) {
+          groups.set(key, { name: baseName + match[3], images: [] });
+        }
+        groups.get(key).images.push({ ...image, sequenceNumber });
+      }
+
+      return Array.from(groups.values())
+        .map((group) => {
+          group.images.sort((a, b) => {
+            const numberDifference = (a.sequenceNumber || 1) - (b.sequenceNumber || 1);
+            return numberDifference || a.name.localeCompare(b.name, "ja");
+          });
+          return group;
+        })
+        .sort((a, b) => a.name.localeCompare(b.name, "ja", { numeric: true }));
     }
 
     function renderGallery(images) {
@@ -464,17 +584,27 @@
       statusEl.textContent = "";
       fallbackEl.style.display = "none";
 
-      for (const imgData of images) {
+      const imageGroups = groupGalleryImages(images);
+
+      for (const group of imageGroups) {
         const item = document.createElement("div");
         item.className = "gallery-item";
 
         const img = document.createElement("img");
-        img.src = imgData.url;
-        img.alt = imgData.name || "";
+        img.src = group.images[0].url;
+        img.alt = group.name || "";
         img.loading = "lazy";
-        img.addEventListener("click", () => openImageViewer(img.src, img.alt));
+        img.addEventListener("click", () => openImageViewer(group.images, 0));
 
         item.appendChild(img);
+
+        if (group.images.length > 1) {
+          const count = document.createElement("span");
+          count.className = "gallery-group-count";
+          count.textContent = `${group.images.length}枚`;
+          item.appendChild(count);
+        }
+
         gridEl.appendChild(item);
       }
       galleryLoaded = true;
@@ -633,6 +763,12 @@
     window.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         closeImageViewer();
+      } else if (document.getElementById("image-viewer").classList.contains("is-open")) {
+        if (e.key === "ArrowLeft") {
+          moveImageViewer(-1);
+        } else if (e.key === "ArrowRight") {
+          moveImageViewer(1);
+        }
       }
     });
 
@@ -734,7 +870,10 @@
     onclick="closeImageViewer()"
   >
     <button type="button" class="image-viewer-close" onclick="event.stopPropagation(); closeImageViewer()">閉じる ✕</button>
+    <button type="button" class="image-viewer-nav image-viewer-prev" id="image-viewer-prev" aria-label="前の画像" onclick="event.stopPropagation(); moveImageViewer(-1)">‹</button>
     <img id="image-viewer-image" alt="拡大画像" onclick="event.stopPropagation()">
+    <button type="button" class="image-viewer-nav image-viewer-next" id="image-viewer-next" aria-label="次の画像" onclick="event.stopPropagation(); moveImageViewer(1)">›</button>
+    <span class="image-viewer-counter" id="image-viewer-counter"></span>
   </div>
 </body>
 </html>
