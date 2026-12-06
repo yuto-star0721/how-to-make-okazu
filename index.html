@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="referrer" content="no-referrer">
   <title>How to make Okazu!!</title>
+
   <style>
     body {
       font-family: sans-serif;
@@ -11,6 +12,7 @@
       padding: 24px;
       margin: 0;
     }
+
     /* ページ上部の検索欄 */
     .search-section {
       display: flex;
@@ -20,6 +22,7 @@
       margin-bottom: 24px;
       box-sizing: border-box;
     }
+
     .search-input {
       flex: 1;
       min-width: 0;
@@ -32,9 +35,11 @@
       box-sizing: border-box;
       outline: none;
     }
+
     .search-input:focus {
       border-color: #2563eb;
     }
+
     .search-btn {
       padding: 10px 18px;
       font-size: 14px;
@@ -45,15 +50,18 @@
       border-radius: 6px;
       cursor: pointer;
     }
+
     .search-btn:hover {
       background-color: #1d4ed8;
     }
+
     .card-grid {
       display: flex;
       flex-wrap: wrap;
       gap: 16px;
       align-items: flex-start;
     }
+
     .wide-column {
       display: flex;
       flex-direction: column;
@@ -61,6 +69,7 @@
       width: 900px;
       max-width: 100%;
     }
+
     .card {
       background-color: #ffffff;
       border: 2px solid #cbd5e1;
@@ -74,15 +83,18 @@
       justify-content: space-between;
       gap: 16px;
     }
+
     .card-wide {
       width: 100%;
     }
+
     .card-title {
       margin: 0 0 8px;
       font-size: 18px;
       font-weight: bold;
       color: #0f172a;
     }
+
     .card-desc {
       margin: 0;
       font-size: 14px;
@@ -92,11 +104,13 @@
       max-height: 200px;
       overflow-y: auto;
     }
+
     .card-wide .card-desc {
       min-height: 350px;
       max-height: 75vh;
     }
-    /* [[copy]]...[[/copy]] で囲んだ部分のスタイル（ボタンを右下に配置） */
+
+    /* コピー機能 */
     .copy-box {
       display: flex;
       flex-direction: column;
@@ -110,10 +124,12 @@
       max-width: 100%;
       box-sizing: border-box;
     }
+
     .copy-text {
       white-space: pre-wrap;
       word-break: break-word;
     }
+
     .copy-mini-btn {
       align-self: flex-end;
       padding: 4px 12px;
@@ -125,12 +141,15 @@
       border: none;
       border-radius: 4px;
     }
+
     .copy-mini-btn:hover {
       background-color: #1d4ed8;
     }
+
     .copy-mini-btn.copied {
       background-color: #16a34a;
     }
+
     .go-btn {
       padding: 10px 16px;
       font-size: 15px;
@@ -142,9 +161,11 @@
       border-radius: 6px;
       width: 100%;
     }
+
     .go-btn:hover {
       background-color: #1d4ed8;
     }
+
     .select-btn {
       display: block;
       text-align: center;
@@ -158,13 +179,16 @@
       border-radius: 6px;
       box-sizing: border-box;
     }
+
     .select-btn:hover {
       background-color: #e2e8f0;
     }
+
     input[type="file"] {
       display: none;
     }
-    /* giscus コメント欄の枠 */
+
+    /* giscus コメント欄 */
     .comments-section {
       margin-top: 24px;
       max-width: 1216px;
@@ -175,6 +199,7 @@
       box-sizing: border-box;
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
     }
+
     .comments-title {
       margin: 0 0 12px;
       font-size: 18px;
@@ -182,39 +207,101 @@
       color: #0f172a;
     }
 
-    /* ギャラリー表示用スタイル */
+    /* ギャラリー */
     #gallery-view {
       display: none;
       max-width: 1216px;
     }
+
     .gallery-status {
       margin: 0 0 16px;
       font-size: 14px;
       color: #475569;
     }
+
+    /* 表示モード切り替え */
+    .gallery-mode-switch {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .gallery-mode-btn {
+      padding: 10px 22px;
+      font-size: 14px;
+      font-weight: bold;
+      color: #334155;
+      background-color: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .gallery-mode-btn:hover {
+      background-color: #f1f5f9;
+    }
+
+    .gallery-mode-btn.active {
+      color: #ffffff;
+      background-color: #2563eb;
+      border-color: #1d4ed8;
+    }
+
     .gallery-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
       gap: 16px;
     }
+
     .gallery-item {
+      position: relative;
       background-color: #ffffff;
       border: 2px solid #cbd5e1;
       border-radius: 10px;
       overflow: hidden;
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
       aspect-ratio: 1 / 1;
-    }
-    .gallery-item {
-      position: relative;
       cursor: zoom-in;
     }
-    .gallery-item img {
+
+    .gallery-item img,
+    .gallery-item video {
       width: 100%;
       height: 100%;
       object-fit: cover;
       display: block;
     }
+
+    /* 動画サムネイル */
+    .gallery-video-item {
+      cursor: pointer;
+      background-color: #0f172a;
+    }
+
+    .gallery-video-item video {
+      pointer-events: none;
+    }
+
+    .gallery-video-play {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 58px;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      background-color: rgba(0, 0, 0, 0.7);
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      border-radius: 50%;
+      font-size: 26px;
+      padding-left: 4px;
+      box-sizing: border-box;
+      pointer-events: none;
+    }
+
     .gallery-group-count {
       position: absolute;
       right: 10px;
@@ -226,11 +313,13 @@
       font-size: 13px;
       font-weight: bold;
     }
+
     .gallery-fallback {
       max-width: 320px;
       margin-top: 12px;
     }
-    /* 画像をクリックしたときの全画面表示 */
+
+    /* 全画面ビューア */
     .image-viewer {
       display: none;
       position: fixed;
@@ -238,14 +327,17 @@
       z-index: 10000;
       align-items: center;
       justify-content: center;
-      padding: 48px 20px 20px;
+      padding: 48px 20px 50px;
       box-sizing: border-box;
       background-color: rgba(0, 0, 0, 0.95);
     }
+
     .image-viewer.is-open {
       display: flex;
     }
-    .image-viewer img {
+
+    .image-viewer img,
+    .image-viewer video {
       display: block;
       max-width: 100%;
       max-height: 100%;
@@ -253,6 +345,14 @@
       height: auto;
       object-fit: contain;
     }
+
+    .image-viewer video {
+      width: 100%;
+      max-width: 1100px;
+      max-height: 85vh;
+      outline: none;
+    }
+
     .image-viewer-close {
       position: absolute;
       top: 12px;
@@ -266,6 +366,7 @@
       cursor: pointer;
       z-index: 2;
     }
+
     .image-viewer-nav {
       position: absolute;
       top: 50%;
@@ -281,16 +382,20 @@
       cursor: pointer;
       z-index: 2;
     }
+
     .image-viewer-nav:disabled {
       opacity: 0.3;
       cursor: default;
     }
+
     .image-viewer-prev {
       left: 18px;
     }
+
     .image-viewer-next {
       right: 18px;
     }
+
     .image-viewer-counter {
       position: absolute;
       bottom: 14px;
@@ -303,27 +408,51 @@
       font-size: 14px;
       z-index: 2;
     }
+
     @media (max-width: 600px) {
       .image-viewer-nav {
         width: 40px;
         height: 54px;
         font-size: 30px;
       }
-      .image-viewer-prev { left: 8px; }
-      .image-viewer-next { right: 8px; }
+
+      .image-viewer-prev {
+        left: 8px;
+      }
+
+      .image-viewer-next {
+        right: 8px;
+      }
+
+      .gallery-grid {
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      }
     }
   </style>
+
   <script>
     const IMAGE_EXT_REGEX = /\.(png|jpe?g|gif|webp|avif|svg|bmp)$/i;
+    const VIDEO_EXT_REGEX = /\.(mp4|webm|ogg|mov|m4v)$/i;
+
     const HOLD_DURATION_MS = 10000;
+
     let holdTimer = null;
     let holdTriggered = false;
+
     let isGalleryMode = false;
     let galleryLoaded = false;
+    let videoGalleryLoaded = false;
+
+    let currentGalleryType = "image";
+
     let cachedFolderImages = [];
+    let cachedFolderVideos = [];
+
     let activeObjectUrls = [];
+
     let currentViewerImages = [];
     let currentViewerIndex = 0;
+    let currentViewerType = "image";
 
     function goToTarget(url) {
       window.open(url, "_blank", "noopener,noreferrer");
@@ -341,13 +470,17 @@
     async function copyToClipboard(text, btn) {
       try {
         await navigator.clipboard.writeText(text);
+
         const original = btn.textContent;
+
         btn.textContent = "コピー完了";
         btn.classList.add("copied");
+
         setTimeout(() => {
           btn.textContent = original;
           btn.classList.remove("copied");
         }, 1500);
+
       } catch (e) {
         alert("コピーに失敗しました。");
       }
@@ -355,16 +488,23 @@
 
     function renderTextWithCopyBlocks(containerEl, rawText) {
       containerEl.innerHTML = "";
+
       const regex = /\[\[copy\]\]([\s\S]*?)\[\[\/copy\]\]/g;
+
       let lastIndex = 0;
       let match;
 
       while ((match = regex.exec(rawText)) !== null) {
         if (match.index > lastIndex) {
-          containerEl.appendChild(document.createTextNode(rawText.slice(lastIndex, match.index)));
+          containerEl.appendChild(
+            document.createTextNode(
+              rawText.slice(lastIndex, match.index)
+            )
+          );
         }
 
         const copyText = match[1].trim();
+
         const box = document.createElement("span");
         box.className = "copy-box";
 
@@ -376,21 +516,31 @@
         btn.type = "button";
         btn.className = "copy-mini-btn";
         btn.textContent = "コピー";
+
         btn.onclick = () => copyToClipboard(copyText, btn);
 
         box.appendChild(textSpan);
         box.appendChild(btn);
+
         containerEl.appendChild(box);
 
         lastIndex = regex.lastIndex;
       }
 
       if (lastIndex < rawText.length) {
-        containerEl.appendChild(document.createTextNode(rawText.slice(lastIndex)));
+        containerEl.appendChild(
+          document.createTextNode(rawText.slice(lastIndex))
+        );
       }
     }
 
-    async function loadCardPair(titlePath, descPath, titleId, descId, fallbackId) {
+    async function loadCardPair(
+      titlePath,
+      descPath,
+      titleId,
+      descId,
+      fallbackId
+    ) {
       const titleEl = document.getElementById(titleId);
       const descEl = document.getElementById(descId);
       const fallbackEl = document.getElementById(fallbackId);
@@ -400,19 +550,32 @@
           fetch(titlePath),
           fetch(descPath)
         ]);
-        if (!titleRes.ok || !descRes.ok) throw new Error("Not found");
+
+        if (!titleRes.ok || !descRes.ok) {
+          throw new Error("Not found");
+        }
 
         const [titleText, descText] = await Promise.all([
           titleRes.text(),
           descRes.text()
         ]);
 
-        renderTextWithCopyBlocks(titleEl, titleText.trim() || "タイトルなし");
+        renderTextWithCopyBlocks(
+          titleEl,
+          titleText.trim() || "タイトルなし"
+        );
+
         renderTextWithCopyBlocks(descEl, descText.trim());
-        if (fallbackEl) fallbackEl.style.display = "none";
+
+        if (fallbackEl) {
+          fallbackEl.style.display = "none";
+        }
+
       } catch (e) {
         titleEl.textContent = "自動読み込みできませんでした";
-        descEl.textContent = "HTMLを直接開いているため自動読み込みがブロックされました。下のボタンからフォルダを選択するか、GitHub Pages / ローカルサーバー経由で開いてください。";
+
+        descEl.textContent =
+          "HTMLを直接開いているため自動読み込みがブロックされました。下のボタンからフォルダを選択するか、GitHub Pages / ローカルサーバー経由で開いてください。";
       }
     }
 
@@ -424,6 +587,7 @@
         "card2-desc",
         "card2-fallback"
       );
+
       loadCardPair(
         "./src-how_to_make_okazu/if_improve.txt",
         "./src-how_to_make_okazu/in-if_improve.txt",
@@ -433,234 +597,756 @@
       );
     }
 
+    /* 画像・動画ファイルの抽出 */
+
     function extractPicturesFromFileList(fileList) {
       const files = Array.from(fileList);
+
       return files.filter((f) => {
-        const path = (f.webkitRelativePath || f.name).replace(/\\/g, "/");
-        const inPictures1 = path.includes("/pictures_1/") || path.startsWith("pictures_1/");
+        const path = (
+          f.webkitRelativePath || f.name
+        ).replace(/\\/g, "/");
+
+        const inPictures1 =
+          path.includes("/pictures_1/") ||
+          path.startsWith("pictures_1/");
+
         return inPictures1 && IMAGE_EXT_REGEX.test(f.name);
       });
     }
 
-    function setCachedFolderImages(files) {
-      activeObjectUrls.forEach((url) => URL.revokeObjectURL(url));
+    function extractVideosFromFileList(fileList) {
+      const files = Array.from(fileList);
+
+      return files.filter((f) => {
+        const path = (
+          f.webkitRelativePath || f.name
+        ).replace(/\\/g, "/");
+
+        const inVideo1 =
+          path.includes("/video_1/") ||
+          path.startsWith("video_1/");
+
+        return inVideo1 && VIDEO_EXT_REGEX.test(f.name);
+      });
+    }
+
+    /* オブジェクトURLの管理 */
+
+    function clearCachedObjectUrls() {
+      activeObjectUrls.forEach((url) => {
+        URL.revokeObjectURL(url);
+      });
+
       activeObjectUrls = [];
-      cachedFolderImages = files
+    }
+
+    function createCachedMedia(files) {
+      return files
         .slice()
         .sort((a, b) => a.name.localeCompare(b.name, "ja"))
         .map((f) => {
           const url = URL.createObjectURL(f);
+
           activeObjectUrls.push(url);
-          return { name: f.name, url };
+
+          return {
+            name: f.name,
+            url: url
+          };
         });
     }
 
+    function setCachedFolderImages(files) {
+      clearCachedObjectUrls();
+
+      cachedFolderImages = createCachedMedia(files);
+
+      cachedFolderVideos = [];
+    }
+
+    function setCachedFolderVideos(files) {
+      clearCachedObjectUrls();
+
+      cachedFolderVideos = createCachedMedia(files);
+
+      cachedFolderImages = [];
+    }
+
+    /* フォルダ選択によるカード読み込み */
+
     async function handleFolderSelect(event) {
       const files = Array.from(event.target.files);
+
       const findFile = (name) => files.find((f) => {
         const path = f.webkitRelativePath.replace(/\\/g, "/");
-        return path.endsWith("/src-how_to_make_okazu/" + name) || path === "src-how_to_make_okazu/" + name;
+
+        return (
+          path.endsWith("/src-how_to_make_okazu/" + name) ||
+          path === "src-how_to_make_okazu/" + name
+        );
       });
 
       const pairs = [
-        { title: "prompt.txt", desc: "in-prompt.txt", titleId: "card2-title", descId: "card2-desc" },
-        { title: "if_improve.txt", desc: "in-if_improve.txt", titleId: "card3-title", descId: "card3-desc" }
+        {
+          title: "prompt.txt",
+          desc: "in-prompt.txt",
+          titleId: "card2-title",
+          descId: "card2-desc"
+        },
+        {
+          title: "if_improve.txt",
+          desc: "in-if_improve.txt",
+          titleId: "card3-title",
+          descId: "card3-desc"
+        }
       ];
 
       for (const p of pairs) {
         const tf = findFile(p.title);
         const df = findFile(p.desc);
+
         const titleEl = document.getElementById(p.titleId);
         const descEl = document.getElementById(p.descId);
 
         if (!tf && !df) {
           titleEl.textContent = "見つかりませんでした";
-          descEl.textContent = `「src-how_to_make_okazu/${p.title}」と「${p.desc}」が見つかりませんでした。`;
+
+          descEl.textContent =
+            `「src-how_to_make_okazu/${p.title}」と「${p.desc}」が見つかりませんでした。`;
+
         } else {
-          renderTextWithCopyBlocks(titleEl, tf ? ((await tf.text()).trim() || "タイトルなし") : `${p.title} なし`);
-          renderTextWithCopyBlocks(descEl, df ? (await df.text()).trim() : `${p.desc} が見つかりませんでした。`);
+          renderTextWithCopyBlocks(
+            titleEl,
+            tf
+              ? ((await tf.text()).trim() || "タイトルなし")
+              : `${p.title} なし`
+          );
+
+          renderTextWithCopyBlocks(
+            descEl,
+            df
+              ? (await df.text()).trim()
+              : `${p.desc} が見つかりませんでした。`
+          );
         }
       }
 
       const pictureFiles = extractPicturesFromFileList(files);
+      const videoFiles = extractVideosFromFileList(files);
+
       if (pictureFiles.length > 0) {
         setCachedFolderImages(pictureFiles);
-        if (isGalleryMode) {
+
+        if (isGalleryMode && currentGalleryType === "image") {
           renderGallery(cachedFolderImages);
+        }
+      }
+
+      if (videoFiles.length > 0) {
+        setCachedFolderVideos(videoFiles);
+
+        if (isGalleryMode && currentGalleryType === "video") {
+          renderVideoGallery(cachedFolderVideos);
         }
       }
     }
 
-    function openImageViewer(images, index) {
+    /* 全画面ビューア */
+
+    function openImageViewer(images, index, type = "image") {
       currentViewerImages = images;
       currentViewerIndex = index;
+      currentViewerType = type;
+
       updateImageViewer();
 
       const viewer = document.getElementById("image-viewer");
+
       viewer.classList.add("is-open");
       viewer.setAttribute("aria-hidden", "false");
+
       document.body.style.overflow = "hidden";
     }
 
     function updateImageViewer() {
-      if (currentViewerImages.length === 0) return;
+      if (currentViewerImages.length === 0) {
+        return;
+      }
 
-      const viewerImage = document.getElementById("image-viewer-image");
-      const previousButton = document.getElementById("image-viewer-prev");
-      const nextButton = document.getElementById("image-viewer-next");
-      const counter = document.getElementById("image-viewer-counter");
-      const currentImage = currentViewerImages[currentViewerIndex];
+      const viewerImage = document.getElementById(
+        "image-viewer-image"
+      );
 
-      viewerImage.src = currentImage.url;
-      viewerImage.alt = currentImage.name || "拡大画像";
+      const viewerVideo = document.getElementById(
+        "image-viewer-video"
+      );
+
+      const previousButton = document.getElementById(
+        "image-viewer-prev"
+      );
+
+      const nextButton = document.getElementById(
+        "image-viewer-next"
+      );
+
+      const counter = document.getElementById(
+        "image-viewer-counter"
+      );
+
+      const currentMedia =
+        currentViewerImages[currentViewerIndex];
+
+      if (currentViewerType === "video") {
+        viewerImage.style.display = "none";
+
+        viewerImage.src = "";
+
+        viewerVideo.style.display = "block";
+
+        viewerVideo.src = currentMedia.url;
+
+        viewerVideo.load();
+
+      } else {
+        viewerVideo.pause();
+
+        viewerVideo.removeAttribute("src");
+
+        viewerVideo.load();
+
+        viewerVideo.style.display = "none";
+
+        viewerImage.style.display = "block";
+
+        viewerImage.src = currentMedia.url;
+
+        viewerImage.alt =
+          currentMedia.name || "拡大画像";
+      }
+
       previousButton.disabled = currentViewerIndex === 0;
-      nextButton.disabled = currentViewerIndex === currentViewerImages.length - 1;
-      counter.textContent = `${currentViewerIndex + 1} / ${currentViewerImages.length}`;
+
+      nextButton.disabled =
+        currentViewerIndex === currentViewerImages.length - 1;
+
+      counter.textContent =
+        `${currentViewerIndex + 1} / ${currentViewerImages.length}`;
     }
 
     function moveImageViewer(direction) {
       const nextIndex = currentViewerIndex + direction;
-      if (nextIndex < 0 || nextIndex >= currentViewerImages.length) return;
+
+      if (
+        nextIndex < 0 ||
+        nextIndex >= currentViewerImages.length
+      ) {
+        return;
+      }
+
       currentViewerIndex = nextIndex;
+
       updateImageViewer();
     }
 
     function closeImageViewer() {
       const viewer = document.getElementById("image-viewer");
-      const viewerImage = document.getElementById("image-viewer-image");
+
+      const viewerImage = document.getElementById(
+        "image-viewer-image"
+      );
+
+      const viewerVideo = document.getElementById(
+        "image-viewer-video"
+      );
+
       viewer.classList.remove("is-open");
+
       viewer.setAttribute("aria-hidden", "true");
+
       viewerImage.src = "";
+
+      viewerVideo.pause();
+
+      viewerVideo.removeAttribute("src");
+
+      viewerVideo.load();
+
       currentViewerImages = [];
+
       currentViewerIndex = 0;
+
       document.body.style.overflow = "";
     }
+
+    /* 連番画像・動画のグループ化 */
 
     function groupGalleryImages(images) {
       const groups = new Map();
 
       for (const image of images) {
-        const match = image.name.match(/^(.*?)(?:_(\d+))?(\.[^.]+)$/);
+        const match = image.name.match(
+          /^(.*?)(?:_(\d+))?(\.[^.]+)$/
+        );
+
         if (!match) {
           const key = `single:${image.name}`;
-          groups.set(key, { name: image.name, images: [image] });
+
+          groups.set(key, {
+            name: image.name,
+            images: [image]
+          });
+
           continue;
         }
 
         const baseName = match[1];
-        const sequenceNumber = match[2] ? Number(match[2]) : 1;
+
+        const sequenceNumber = match[2]
+          ? Number(match[2])
+          : 1;
+
         const extension = match[3].toLowerCase();
-        const key = `${baseName.toLowerCase()}${extension}`;
+
+        const key =
+          `${baseName.toLowerCase()}${extension}`;
 
         if (!groups.has(key)) {
-          groups.set(key, { name: baseName + match[3], images: [] });
+          groups.set(key, {
+            name: baseName + match[3],
+            images: []
+          });
         }
-        groups.get(key).images.push({ ...image, sequenceNumber });
+
+        groups.get(key).images.push({
+          ...image,
+          sequenceNumber
+        });
       }
 
       return Array.from(groups.values())
         .map((group) => {
           group.images.sort((a, b) => {
-            const numberDifference = (a.sequenceNumber || 1) - (b.sequenceNumber || 1);
-            return numberDifference || a.name.localeCompare(b.name, "ja");
+            const numberDifference =
+              (a.sequenceNumber || 1) -
+              (b.sequenceNumber || 1);
+
+            return (
+              numberDifference ||
+              a.name.localeCompare(b.name, "ja")
+            );
           });
+
           return group;
         })
-        .sort((a, b) => a.name.localeCompare(b.name, "ja", { numeric: true }));
+        .sort((a, b) =>
+          a.name.localeCompare(
+            b.name,
+            "ja",
+            { numeric: true }
+          )
+        );
     }
+
+    /* 画像ギャラリー表示 */
 
     function renderGallery(images) {
       const gridEl = document.getElementById("gallery-grid");
+
       const statusEl = document.getElementById("gallery-status");
-      const fallbackEl = document.getElementById("gallery-fallback");
+
+      const fallbackEl = document.getElementById(
+        "gallery-fallback"
+      );
 
       gridEl.innerHTML = "";
+
       if (!images || images.length === 0) {
-        statusEl.textContent = "pictures_1 フォルダ内の画像が見つかりませんでした。";
+        statusEl.textContent =
+          "pictures_1 フォルダ内の画像が見つかりませんでした。";
+
         fallbackEl.style.display = "block";
+
         return;
       }
 
       statusEl.textContent = "";
-      fallbackEl.style.display = "none";
+
+      fallbackEl.style.display = "block";
 
       const imageGroups = groupGalleryImages(images);
 
       for (const group of imageGroups) {
         const item = document.createElement("div");
+
         item.className = "gallery-item";
 
         const img = document.createElement("img");
+
         img.src = group.images[0].url;
+
         img.alt = group.name || "";
+
         img.loading = "lazy";
-        img.addEventListener("click", () => openImageViewer(group.images, 0));
+
+        img.addEventListener("click", () => {
+          openImageViewer(group.images, 0, "image");
+        });
 
         item.appendChild(img);
 
         if (group.images.length > 1) {
           const count = document.createElement("span");
+
           count.className = "gallery-group-count";
+
           count.textContent = `${group.images.length}枚`;
+
           item.appendChild(count);
         }
 
         gridEl.appendChild(item);
       }
+
       galleryLoaded = true;
     }
 
+    /* 動画ギャラリー表示 */
+
+    function renderVideoGallery(videos) {
+      const gridEl = document.getElementById("gallery-grid");
+
+      const statusEl = document.getElementById("gallery-status");
+
+      const fallbackEl = document.getElementById(
+        "video-gallery-fallback"
+      );
+
+      gridEl.innerHTML = "";
+
+      if (!videos || videos.length === 0) {
+        statusEl.textContent =
+          "video_1 フォルダ内の動画が見つかりませんでした。";
+
+        fallbackEl.style.display = "block";
+
+        return;
+      }
+
+      statusEl.textContent = "";
+
+      fallbackEl.style.display = "block";
+
+      const videoGroups = groupGalleryImages(videos);
+
+      for (const group of videoGroups) {
+        const item = document.createElement("div");
+
+        item.className =
+          "gallery-item gallery-video-item";
+
+        const video = document.createElement("video");
+
+        video.src = group.images[0].url;
+
+        video.muted = true;
+
+        video.playsInline = true;
+
+        video.preload = "metadata";
+
+        video.setAttribute("aria-label", group.name);
+
+        /*
+          動画の先頭付近を読み込み、
+          サムネイルとして表示する。
+        */
+
+        video.addEventListener("loadedmetadata", () => {
+          if (video.duration > 0) {
+            try {
+              video.currentTime = Math.min(
+                0.1,
+                video.duration / 2
+              );
+            } catch (e) {
+              // サムネイル取得に失敗した場合は先頭フレームを使用
+            }
+          }
+        });
+
+        const playIcon = document.createElement("span");
+
+        playIcon.className = "gallery-video-play";
+
+        playIcon.textContent = "▶";
+
+        item.appendChild(video);
+
+        item.appendChild(playIcon);
+
+        if (group.images.length > 1) {
+          const count = document.createElement("span");
+
+          count.className = "gallery-group-count";
+
+          count.textContent = `${group.images.length}本`;
+
+          item.appendChild(count);
+        }
+
+        item.addEventListener("click", () => {
+          openImageViewer(group.images, 0, "video");
+        });
+
+        gridEl.appendChild(item);
+      }
+
+      videoGalleryLoaded = true;
+    }
+
+    /* images.json から画像を取得 */
+
     async function fetchGalleryFromManifest() {
       const res = await fetch("./pictures_1/images.json");
-      if (!res.ok) throw new Error("No manifest");
+
+      if (!res.ok) {
+        throw new Error("No manifest");
+      }
+
       const list = await res.json();
-      if (!Array.isArray(list)) throw new Error("Invalid manifest");
+
+      if (!Array.isArray(list)) {
+        throw new Error("Invalid manifest");
+      }
+
       return list
-        .filter((name) => typeof name === "string" && IMAGE_EXT_REGEX.test(name))
+        .filter(
+          (name) =>
+            typeof name === "string" &&
+            IMAGE_EXT_REGEX.test(name)
+        )
         .map((name) => ({
           name,
-          url: name.startsWith("./") || name.startsWith("http") ? name : `./pictures_1/${name}`
+          url:
+            name.startsWith("./") ||
+            name.startsWith("http")
+              ? name
+              : `./pictures_1/${name}`
         }));
     }
 
+    /* videos.json から動画を取得 */
+
+    async function fetchVideoFromManifest() {
+      const res = await fetch("./video_1/videos.json");
+
+      if (!res.ok) {
+        throw new Error("No manifest");
+      }
+
+      const list = await res.json();
+
+      if (!Array.isArray(list)) {
+        throw new Error("Invalid manifest");
+      }
+
+      return list
+        .filter(
+          (name) =>
+            typeof name === "string" &&
+            VIDEO_EXT_REGEX.test(name)
+        )
+        .map((name) => ({
+          name,
+          url:
+            name.startsWith("./") ||
+            name.startsWith("http")
+              ? name
+              : `./video_1/${name}`
+        }));
+    }
+
+    /* ディレクトリ一覧から画像を取得 */
+
     async function fetchGalleryFromDirectoryListing() {
       const res = await fetch("./pictures_1/");
-      if (!res.ok) throw new Error("No directory listing");
+
+      if (!res.ok) {
+        throw new Error("No directory listing");
+      }
+
       const html = await res.text();
-      const doc = new DOMParser().parseFromString(html, "text/html");
-      const links = Array.from(doc.querySelectorAll("a[href]"));
+
+      const doc = new DOMParser().parseFromString(
+        html,
+        "text/html"
+      );
+
+      const links = Array.from(
+        doc.querySelectorAll("a[href]")
+      );
+
       const images = [];
 
       for (const a of links) {
         const href = a.getAttribute("href");
-        if (!href || href === "../" || !IMAGE_EXT_REGEX.test(href.split("?")[0])) continue;
+
+        if (
+          !href ||
+          href === "../" ||
+          !IMAGE_EXT_REGEX.test(href.split("?")[0])
+        ) {
+          continue;
+        }
+
         const cleanHref = href.split("?")[0];
-        const name = decodeURIComponent(cleanHref.split("/").pop());
-        const url = cleanHref.startsWith("http") || cleanHref.startsWith("/")
-          ? cleanHref
-          : `./pictures_1/${cleanHref.replace(/^\.\//, "")}`;
+
+        const name = decodeURIComponent(
+          cleanHref.split("/").pop()
+        );
+
+        const url =
+          cleanHref.startsWith("http") ||
+          cleanHref.startsWith("/")
+            ? cleanHref
+            : `./pictures_1/${cleanHref.replace(/^\.\/?/, "")}`;
+
         images.push({ name, url });
       }
-      if (images.length === 0) throw new Error("No images in directory listing");
+
+      if (images.length === 0) {
+        throw new Error("No images in directory listing");
+      }
+
       return images;
     }
 
+    /* ディレクトリ一覧から動画を取得 */
+
+    async function fetchVideoFromDirectoryListing() {
+      const res = await fetch("./video_1/");
+
+      if (!res.ok) {
+        throw new Error("No directory listing");
+      }
+
+      const html = await res.text();
+
+      const doc = new DOMParser().parseFromString(
+        html,
+        "text/html"
+      );
+
+      const links = Array.from(
+        doc.querySelectorAll("a[href]")
+      );
+
+      const videos = [];
+
+      for (const a of links) {
+        const href = a.getAttribute("href");
+
+        if (
+          !href ||
+          href === "../" ||
+          !VIDEO_EXT_REGEX.test(href.split("?")[0])
+        ) {
+          continue;
+        }
+
+        const cleanHref = href.split("?")[0];
+
+        const name = decodeURIComponent(
+          cleanHref.split("/").pop()
+        );
+
+        const url =
+          cleanHref.startsWith("http") ||
+          cleanHref.startsWith("/")
+            ? cleanHref
+            : `./video_1/${cleanHref.replace(/^\.\/?/, "")}`;
+
+        videos.push({ name, url });
+      }
+
+      if (videos.length === 0) {
+        throw new Error("No videos in directory listing");
+      }
+
+      return videos;
+    }
+
+    /* GitHub APIから画像を取得 */
+
     async function fetchGalleryFromGitHubApi() {
-      const res = await fetch("https://api.github.com/repos/yuto-star0721/how-to-make-okazu/contents/pictures_1");
-      if (!res.ok) throw new Error("GitHub API failed");
+      const res = await fetch(
+        "https://api.github.com/repos/yuto-star0721/how-to-make-okazu/contents/pictures_1"
+      );
+
+      if (!res.ok) {
+        throw new Error("GitHub API failed");
+      }
+
       const items = await res.json();
-      if (!Array.isArray(items)) throw new Error("Not a directory");
+
+      if (!Array.isArray(items)) {
+        throw new Error("Not a directory");
+      }
+
       return items
-        .filter((item) => item.type === "file" && IMAGE_EXT_REGEX.test(item.name))
+        .filter(
+          (item) =>
+            item.type === "file" &&
+            IMAGE_EXT_REGEX.test(item.name)
+        )
         .map((item) => ({
           name: item.name,
-          url: item.download_url || `./pictures_1/${encodeURIComponent(item.name)}`
+          url:
+            item.download_url ||
+            `./pictures_1/${encodeURIComponent(item.name)}`
         }));
     }
 
+    /* GitHub APIから動画を取得 */
+
+    async function fetchVideoFromGitHubApi() {
+      const res = await fetch(
+        "https://api.github.com/repos/yuto-star0721/how-to-make-okazu/contents/video_1"
+      );
+
+      if (!res.ok) {
+        throw new Error("GitHub API failed");
+      }
+
+      const items = await res.json();
+
+      if (!Array.isArray(items)) {
+        throw new Error("Not a directory");
+      }
+
+      return items
+        .filter(
+          (item) =>
+            item.type === "file" &&
+            VIDEO_EXT_REGEX.test(item.name)
+        )
+        .map((item) => ({
+          name: item.name,
+          url:
+            item.download_url ||
+            `./video_1/${encodeURIComponent(item.name)}`
+        }));
+    }
+
+    /* 画像の読み込み */
+
     async function loadGalleryImages() {
       const statusEl = document.getElementById("gallery-status");
-      const fallbackEl = document.getElementById("gallery-fallback");
+
+      const fallbackEl = document.getElementById(
+        "gallery-fallback"
+      );
 
       if (cachedFolderImages.length > 0) {
         renderGallery(cachedFolderImages);
@@ -668,6 +1354,7 @@
       }
 
       statusEl.textContent = "pictures_1 を読み込み中...";
+
       fallbackEl.style.display = "none";
 
       const loaders = [
@@ -679,55 +1366,200 @@
       for (const loader of loaders) {
         try {
           const images = await loader();
+
           if (images.length > 0) {
             renderGallery(images);
             return;
           }
+
         } catch (e) {
           // 次の読み込み手段へフォールバック
         }
       }
 
-      statusEl.textContent = "自動読み込みできませんでした。下のボタンからフォルダを選択してください。";
+      statusEl.textContent =
+        "自動読み込みできませんでした。下のボタンからフォルダを選択してください。";
+
       fallbackEl.style.display = "block";
     }
 
+    /* 動画の読み込み */
+
+    async function loadGalleryVideos() {
+      const statusEl = document.getElementById("gallery-status");
+
+      const fallbackEl = document.getElementById(
+        "video-gallery-fallback"
+      );
+
+      if (cachedFolderVideos.length > 0) {
+        renderVideoGallery(cachedFolderVideos);
+        return;
+      }
+
+      statusEl.textContent = "video_1 を読み込み中...";
+
+      fallbackEl.style.display = "none";
+
+      const loaders = [
+        fetchVideoFromManifest,
+        fetchVideoFromDirectoryListing,
+        fetchVideoFromGitHubApi
+      ];
+
+      for (const loader of loaders) {
+        try {
+          const videos = await loader();
+
+          if (videos.length > 0) {
+            renderVideoGallery(videos);
+            return;
+          }
+
+        } catch (e) {
+          // 次の読み込み手段へフォールバック
+        }
+      }
+
+      statusEl.textContent =
+        "動画を自動読み込みできませんでした。下のボタンからフォルダを選択してください。";
+
+      fallbackEl.style.display = "block";
+    }
+
+    /* 画像フォルダの直接選択 */
+
     function handleGalleryFolderSelect(event) {
       const files = Array.from(event.target.files);
-      let pictureFiles = extractPicturesFromFileList(files);
 
-      // pictures_1 フォルダ自体を直接選択した場合にも対応
+      let pictureFiles =
+        extractPicturesFromFileList(files);
+
       if (pictureFiles.length === 0) {
-        pictureFiles = files.filter((f) => IMAGE_EXT_REGEX.test(f.name));
+        pictureFiles = files.filter((f) =>
+          IMAGE_EXT_REGEX.test(f.name)
+        );
       }
 
       setCachedFolderImages(pictureFiles);
+
       renderGallery(cachedFolderImages);
     }
 
+    /* 動画フォルダの直接選択 */
+
+    function handleGalleryVideoFolderSelect(event) {
+      const files = Array.from(event.target.files);
+
+      let videoFiles =
+        extractVideosFromFileList(files);
+
+      if (videoFiles.length === 0) {
+        videoFiles = files.filter((f) =>
+          VIDEO_EXT_REGEX.test(f.name)
+        );
+      }
+
+      setCachedFolderVideos(videoFiles);
+
+      renderVideoGallery(cachedFolderVideos);
+    }
+
+    /* 画像・動画モード切り替え */
+
+    function switchGalleryType(type) {
+      currentGalleryType = type;
+
+      const imageButton = document.getElementById(
+        "gallery-image-btn"
+      );
+
+      const videoButton = document.getElementById(
+        "gallery-video-btn"
+      );
+
+      const imageFallback = document.getElementById(
+        "gallery-fallback"
+      );
+
+      const videoFallback = document.getElementById(
+        "video-gallery-fallback"
+      );
+
+      const gridEl = document.getElementById("gallery-grid");
+
+      const statusEl = document.getElementById("gallery-status");
+
+      gridEl.innerHTML = "";
+
+      statusEl.textContent = "";
+
+      if (type === "image") {
+        imageButton.classList.add("active");
+
+        videoButton.classList.remove("active");
+
+        videoFallback.style.display = "none";
+
+        if (cachedFolderImages.length > 0) {
+          renderGallery(cachedFolderImages);
+        } else if (!galleryLoaded) {
+          loadGalleryImages();
+        } else {
+          loadGalleryImages();
+        }
+
+      } else {
+        videoButton.classList.add("active");
+
+        imageButton.classList.remove("active");
+
+        imageFallback.style.display = "none";
+
+        if (cachedFolderVideos.length > 0) {
+          renderVideoGallery(cachedFolderVideos);
+        } else if (!videoGalleryLoaded) {
+          loadGalleryVideos();
+        } else {
+          loadGalleryVideos();
+        }
+      }
+    }
+
+    /* ギャラリーモードの切り替え */
+
     function toggleGalleryMode() {
       const mainUi = document.getElementById("main-ui");
-      const galleryView = document.getElementById("gallery-view");
+
+      const galleryView = document.getElementById(
+        "gallery-view"
+      );
 
       isGalleryMode = !isGalleryMode;
 
       if (isGalleryMode) {
         mainUi.style.display = "none";
+
         galleryView.style.display = "block";
-        if (!galleryLoaded) {
-          loadGalleryImages();
-        }
+
+        switchGalleryType(currentGalleryType);
+
       } else {
         galleryView.style.display = "none";
+
         mainUi.style.display = "";
       }
     }
 
+    /* Ctrl + Shift の長押し操作 */
+
     function cancelHoldTimer() {
       if (holdTimer !== null) {
         clearTimeout(holdTimer);
+
         holdTimer = null;
       }
+
       holdTriggered = false;
     }
 
@@ -736,17 +1568,24 @@
         if (isGalleryMode) {
           if (!holdTriggered) {
             holdTriggered = true;
+
             toggleGalleryMode();
           }
+
           return;
         }
+
         if (!holdTimer && !holdTriggered) {
           holdTimer = setTimeout(() => {
             holdTimer = null;
+
             holdTriggered = true;
+
             toggleGalleryMode();
+
           }, HOLD_DURATION_MS);
         }
+
       } else {
         cancelHoldTimer();
       }
@@ -760,25 +1599,39 @@
 
     window.addEventListener("blur", cancelHoldTimer);
 
+    /* 全画面ビューアのキーボード操作 */
+
     window.addEventListener("keydown", (e) => {
+      const viewer = document.getElementById("image-viewer");
+
       if (e.key === "Escape") {
         closeImageViewer();
-      } else if (document.getElementById("image-viewer").classList.contains("is-open")) {
+
+      } else if (viewer.classList.contains("is-open")) {
         if (e.key === "ArrowLeft") {
           moveImageViewer(-1);
+
         } else if (e.key === "ArrowRight") {
           moveImageViewer(1);
         }
       }
     });
 
-    window.addEventListener("DOMContentLoaded", autoLoadAllCards);
+    window.addEventListener(
+      "DOMContentLoaded",
+      autoLoadAllCards
+    );
+
   </script>
 </head>
+
 <body>
+
   <div id="main-ui">
-    <!-- 検索欄（指定された合言葉で画像ギャラリーを表示） -->
+
+    <!-- 検索欄 -->
     <div class="search-section">
+
       <input
         type="search"
         class="search-input"
@@ -786,94 +1639,269 @@
         aria-label="検索ワードを入力"
         onkeydown="if (event.key === 'Enter') handleSearch()"
       >
-      <button type="button" class="search-btn" onclick="handleSearch()">検索</button>
+
+      <button
+        type="button"
+        class="search-btn"
+        onclick="handleSearch()"
+      >
+        検索
+      </button>
+
     </div>
 
     <div class="card-grid">
+
       <!-- 1つ目の枠 -->
       <div class="card">
+
         <div>
-          <h2 class="card-title">ToolBaz AI Text Generator</h2>
-          <p class="card-desc">下のボタンを押すと、新しいタブで開きます。</p>
+          <h2 class="card-title">
+            ToolBaz AI Text Generator
+          </h2>
+
+          <p class="card-desc">
+            下のボタンを押すと、新しいタブで開きます。
+          </p>
         </div>
-        <button type="button" class="go-btn" onclick="goToTarget('https://toolbaz.com/writer/ai-text-generator')">開く</button>
+
+        <button
+          type="button"
+          class="go-btn"
+          onclick="goToTarget('https://toolbaz.com/writer/ai-text-generator')"
+        >
+          開く
+        </button>
+
       </div>
 
-      <!-- 2つ目・3つ目の枠を縦に並べる -->
+      <!-- 2つ目・3つ目の枠 -->
       <div class="wide-column">
-        <!-- 2つ目の枠（prompt枠） -->
+
+        <!-- prompt枠 -->
         <div class="card card-wide">
+
           <div>
-            <h2 class="card-title" id="card2-title">読み込み中...</h2>
+            <h2 class="card-title" id="card2-title">
+              読み込み中...
+            </h2>
+
             <p class="card-desc" id="card2-desc"></p>
           </div>
+
           <label class="select-btn" id="card2-fallback">
+
             フォルダを選択して読み込む
-            <input type="file" webkitdirectory multiple onchange="handleFolderSelect(event)">
+
+            <input
+              type="file"
+              webkitdirectory
+              multiple
+              onchange="handleFolderSelect(event)"
+            >
+
           </label>
+
         </div>
 
-        <!-- 3つ目の枠（if_improve枠） -->
+        <!-- if_improve枠 -->
         <div class="card card-wide">
+
           <div>
-            <h2 class="card-title" id="card3-title">読み込み中...</h2>
+            <h2 class="card-title" id="card3-title">
+              読み込み中...
+            </h2>
+
             <p class="card-desc" id="card3-desc"></p>
           </div>
+
           <label class="select-btn" id="card3-fallback">
+
             フォルダを選択して読み込む
-            <input type="file" webkitdirectory multiple onchange="handleFolderSelect(event)">
+
+            <input
+              type="file"
+              webkitdirectory
+              multiple
+              onchange="handleFolderSelect(event)"
+            >
+
           </label>
+
         </div>
+
       </div>
+
     </div>
 
     <!-- giscus コメント欄 -->
-    <section class="comments-section" aria-label="コメント">
-      <h2 class="comments-title">コメント</h2>
-      <script src="https://giscus.app/client.js"
-              data-repo="yuto-star0721/how-to-make-okazu"
-              data-repo-id="R_kgDOWGXq6w"
-              data-category="Announcements"
-              data-category-id="DIC_kwDOWGXq684DMoju"
-              data-mapping="pathname"
-              data-strict="0"
-              data-reactions-enabled="1"
-              data-emit-metadata="0"
-              data-input-position="bottom"
-              data-theme="https://yuto-star0721.github.io/how-to-make-okazu/giscus-custom.css"
-              data-lang="ja"
-              data-loading="lazy"
-              crossorigin="anonymous"
-              async>
+    <section
+      class="comments-section"
+      aria-label="コメント"
+    >
+
+      <h2 class="comments-title">
+        コメント
+      </h2>
+
+      <script
+        src="https://giscus.app/client.js"
+        data-repo="yuto-star0721/how-to-make-okazu"
+        data-repo-id="R_kgDOWGXq6w"
+        data-category="Announcements"
+        data-category-id="DIC_kwDOWGXq684DMoju"
+        data-mapping="pathname"
+        data-strict="0"
+        data-reactions-enabled="1"
+        data-emit-metadata="0"
+        data-input-position="bottom"
+        data-theme="https://yuto-star0721.github.io/how-to-make-okazu/giscus-custom.css"
+        data-lang="ja"
+        data-loading="lazy"
+        crossorigin="anonymous"
+        async
+      >
       </script>
+
     </section>
+
   </div>
 
-  <!-- Ctrl + Shift 10秒長押しで表示 / Ctrl + Shift 即押しで戻る画像ギャラリー -->
+  <!-- ギャラリーモード -->
   <div id="gallery-view">
-    <p class="gallery-status" id="gallery-status"></p>
-    <label class="select-btn gallery-fallback" id="gallery-fallback" style="display: none;">
+
+    <!-- 画像・動画切り替え -->
+    <div class="gallery-mode-switch">
+
+      <button
+        type="button"
+        class="gallery-mode-btn active"
+        id="gallery-image-btn"
+        onclick="switchGalleryType('image')"
+      >
+        🖼 画像
+      </button>
+
+      <button
+        type="button"
+        class="gallery-mode-btn"
+        id="gallery-video-btn"
+        onclick="switchGalleryType('video')"
+      >
+        ▶ 動画
+      </button>
+
+    </div>
+
+    <p
+      class="gallery-status"
+      id="gallery-status"
+    ></p>
+
+    <!-- 画像フォルダ選択 -->
+    <label
+      class="select-btn gallery-fallback"
+      id="gallery-fallback"
+      style="display: none;"
+    >
       pictures_1 フォルダを選択して読み込む
-      <input type="file" webkitdirectory multiple onchange="handleGalleryFolderSelect(event)">
+
+      <input
+        type="file"
+        webkitdirectory
+        multiple
+        onchange="handleGalleryFolderSelect(event)"
+      >
     </label>
-    <div class="gallery-grid" id="gallery-grid"></div>
+
+    <!-- 動画フォルダ選択 -->
+    <label
+      class="select-btn gallery-fallback"
+      id="video-gallery-fallback"
+      style="display: none;"
+    >
+      video_1 フォルダを選択して読み込む
+
+      <input
+        type="file"
+        webkitdirectory
+        multiple
+        onchange="handleGalleryVideoFolderSelect(event)"
+      >
+    </label>
+
+    <!-- ギャラリー一覧 -->
+    <div
+      class="gallery-grid"
+      id="gallery-grid"
+    ></div>
+
   </div>
 
-  <!-- 画像クリック時の全画面ビューア -->
+  <!-- 全画面ビューア -->
   <div
     class="image-viewer"
     id="image-viewer"
     role="dialog"
     aria-modal="true"
-    aria-label="画像の拡大表示"
+    aria-label="画像・動画の拡大表示"
     aria-hidden="true"
     onclick="closeImageViewer()"
   >
-    <button type="button" class="image-viewer-close" onclick="event.stopPropagation(); closeImageViewer()">閉じる ✕</button>
-    <button type="button" class="image-viewer-nav image-viewer-prev" id="image-viewer-prev" aria-label="前の画像" onclick="event.stopPropagation(); moveImageViewer(-1)">‹</button>
-    <img id="image-viewer-image" alt="拡大画像" onclick="event.stopPropagation()">
-    <button type="button" class="image-viewer-nav image-viewer-next" id="image-viewer-next" aria-label="次の画像" onclick="event.stopPropagation(); moveImageViewer(1)">›</button>
-    <span class="image-viewer-counter" id="image-viewer-counter"></span>
+
+    <button
+      type="button"
+      class="image-viewer-close"
+      onclick="event.stopPropagation(); closeImageViewer()"
+    >
+      閉じる ✕
+    </button>
+
+    <button
+      type="button"
+      class="image-viewer-nav image-viewer-prev"
+      id="image-viewer-prev"
+      aria-label="前の画像・動画"
+      onclick="event.stopPropagation(); moveImageViewer(-1)"
+    >
+      ‹
+    </button>
+
+    <!-- 画像プレイヤー -->
+    <img
+      id="image-viewer-image"
+      alt="拡大画像"
+      onclick="event.stopPropagation()"
+    >
+
+    <!-- 動画プレイヤー -->
+    <video
+      id="image-viewer-video"
+      controls
+      playsinline
+      preload="metadata"
+      style="display: none;"
+      onclick="event.stopPropagation()"
+    >
+      お使いのブラウザは動画再生に対応していません。
+    </video>
+
+    <button
+      type="button"
+      class="image-viewer-nav image-viewer-next"
+      id="image-viewer-next"
+      aria-label="次の画像・動画"
+      onclick="event.stopPropagation(); moveImageViewer(1)"
+    >
+      ›
+    </button>
+
+    <span
+      class="image-viewer-counter"
+      id="image-viewer-counter"
+    ></span>
+
   </div>
+
 </body>
 </html>
