@@ -446,6 +446,7 @@
 
     let isGalleryMode = false;
     let currentGalleryType = "image";
+    let galleryRequestId = 0;
 
     const cachedRemoteMedia = {
       image: null,
@@ -1218,10 +1219,18 @@
     /* 画像・動画のリモート一括読み込み */
 
     async function loadGalleryMedia(type) {
+      const requestId = ++galleryRequestId;
       const statusEl = document.getElementById("gallery-status");
 
+      const isStale = () =>
+        requestId !== galleryRequestId ||
+        !isGalleryMode ||
+        currentGalleryType !== type;
+
       if (cachedRemoteMedia[type] && cachedRemoteMedia[type].size > 0) {
-        renderCurrentGallery(type, cachedRemoteMedia[type]);
+        if (!isStale()) {
+          renderCurrentGallery(type, cachedRemoteMedia[type]);
+        }
         return;
       }
 
@@ -1238,6 +1247,9 @@
       for (const discover of discoverers) {
         try {
           folderNames = await discover();
+          if (isStale()) {
+            return;
+          }
           if (folderNames.length > 0) {
             break;
           }
@@ -1267,11 +1279,15 @@
 
       if (folderMap.size > 0) {
         cachedRemoteMedia[type] = folderMap;
-        renderCurrentGallery(type, folderMap);
+        if (!isStale()) {
+          renderCurrentGallery(type, folderMap);
+        }
         return;
       }
 
-      statusEl.textContent = "404 Not Found";
+      if (!isStale()) {
+        statusEl.textContent = "404 Not Found";
+      }
     }
 
     /* 画像・動画モード切り替え */
@@ -1330,6 +1346,8 @@
         switchGalleryType(currentGalleryType);
 
       } else {
+        galleryRequestId++;
+
         closeImageViewer();
 
         galleryView.style.display = "none";
