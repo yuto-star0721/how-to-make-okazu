@@ -216,7 +216,7 @@
     .gallery-mode-switch {
       display: flex;
       gap: 8px;
-      margin-bottom: 20px;
+      margin-bottom: 16px;
     }
 
     .gallery-mode-btn {
@@ -235,6 +235,37 @@
     }
 
     .gallery-mode-btn.active {
+      color: #ffffff;
+      background-color: #2563eb;
+      border-color: #1d4ed8;
+    }
+
+    /* ページ番号タブ (1, 2, 3, ...) */
+    .gallery-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .gallery-tab-btn {
+      min-width: 40px;
+      padding: 8px 12px;
+      font-size: 14px;
+      font-weight: bold;
+      color: #334155;
+      background-color: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 6px;
+      cursor: pointer;
+      box-sizing: border-box;
+    }
+
+    .gallery-tab-btn:hover {
+      background-color: #f1f5f9;
+    }
+
+    .gallery-tab-btn.active {
       color: #ffffff;
       background-color: #2563eb;
       border-color: #1d4ed8;
@@ -440,6 +471,7 @@
     };
 
     const HOLD_DURATION_MS = 10000;
+    const GALLERY_ITEMS_PER_PAGE = 24;
 
     let holdTimer = null;
     let holdTriggered = false;
@@ -447,6 +479,11 @@
     let isGalleryMode = false;
     let currentGalleryType = "image";
     let galleryRequestId = 0;
+
+    const currentGalleryPage = {
+      image: 1,
+      video: 1
+    };
 
     const cachedRemoteMedia = {
       image: null,
@@ -606,6 +643,7 @@
         "card3-desc"
       );
     }
+
     /* フォルダ名のソート (pictures_1, pictures_2, ..., pictures_10) */
 
     function sortFolderNames(names) {
@@ -823,9 +861,48 @@
         });
     }
 
-    /* 画像・動画ギャラリー共通描画 (常に全フォルダを表示) */
+    /* ページ番号タブ描画 (1, 2, 3, ...) */
+
+    function renderGalleryTabs(type, totalPages, currentPage, folderMap) {
+      const tabsEl = document.getElementById("gallery-tabs");
+      tabsEl.innerHTML = "";
+
+      if (totalPages <= 0) {
+        return;
+      }
+
+      for (let page = 1; page <= totalPages; page++) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className =
+          "gallery-tab-btn" + (page === currentPage ? " active" : "");
+        btn.textContent = String(page);
+        btn.setAttribute("aria-label", `${page}ページ目`);
+
+        if (page === currentPage) {
+          btn.setAttribute("aria-current", "page");
+        }
+
+        btn.addEventListener("click", () => {
+          if (currentGalleryPage[type] === page) {
+            return;
+          }
+
+          currentGalleryPage[type] = page;
+          renderCurrentGallery(type, folderMap);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+
+        tabsEl.appendChild(btn);
+      }
+    }
+
+    /* 画像・動画ギャラリー共通描画 (ページング対応) */
 
     function renderCurrentGallery(type, folderMap) {
+      const gridEl = document.getElementById("gallery-grid");
+      const statusEl = document.getElementById("gallery-status");
+      const tabsEl = document.getElementById("gallery-tabs");
       const items = [];
 
       if (folderMap && folderMap.size > 0) {
@@ -835,30 +912,57 @@
         }
       }
 
+      if (items.length === 0) {
+        gridEl.innerHTML = "";
+        tabsEl.innerHTML = "";
+        statusEl.textContent = "404 Not Found";
+        return;
+      }
+
+      const groups = groupGalleryMedia(items);
+      const totalPages = Math.max(
+        1,
+        Math.ceil(groups.length / GALLERY_ITEMS_PER_PAGE)
+      );
+
+      if (currentGalleryPage[type] > totalPages) {
+        currentGalleryPage[type] = totalPages;
+      }
+
+      if (currentGalleryPage[type] < 1) {
+        currentGalleryPage[type] = 1;
+      }
+
+      const page = currentGalleryPage[type];
+      const startIndex = (page - 1) * GALLERY_ITEMS_PER_PAGE;
+      const pageGroups = groups.slice(
+        startIndex,
+        startIndex + GALLERY_ITEMS_PER_PAGE
+      );
+
+      renderGalleryTabs(type, totalPages, page, folderMap);
+
       if (type === "image") {
-        renderGallery(items);
+        renderGallery(pageGroups);
       } else {
-        renderVideoGallery(items);
+        renderVideoGallery(pageGroups);
       }
     }
 
     /* 画像ギャラリー表示 */
 
-    function renderGallery(images) {
+    function renderGallery(imageGroups) {
       const gridEl = document.getElementById("gallery-grid");
-
       const statusEl = document.getElementById("gallery-status");
 
       gridEl.innerHTML = "";
 
-      if (!images || images.length === 0) {
+      if (!imageGroups || imageGroups.length === 0) {
         statusEl.textContent = "404 Not Found";
         return;
       }
 
       statusEl.textContent = "";
-
-      const imageGroups = groupGalleryMedia(images);
 
       for (const group of imageGroups) {
         const item = document.createElement("div");
@@ -895,21 +999,18 @@
 
     /* 動画ギャラリー表示 */
 
-    function renderVideoGallery(videos) {
+    function renderVideoGallery(videoGroups) {
       const gridEl = document.getElementById("gallery-grid");
-
       const statusEl = document.getElementById("gallery-status");
 
       gridEl.innerHTML = "";
 
-      if (!videos || videos.length === 0) {
+      if (!videoGroups || videoGroups.length === 0) {
         statusEl.textContent = "404 Not Found";
         return;
       }
 
       statusEl.textContent = "";
-
-      const videoGroups = groupGalleryMedia(videos);
 
       for (const group of videoGroups) {
         const item = document.createElement("div");
@@ -969,7 +1070,6 @@
         gridEl.appendChild(item);
       }
     }
-
     /* 指定フォルダ内のメディア取得 (マニフェスト -> ディレクトリ一覧 -> GitHub API) */
 
     async function fetchMediaFromManifest(type, folderName) {
@@ -1221,6 +1321,7 @@
     async function loadGalleryMedia(type) {
       const requestId = ++galleryRequestId;
       const statusEl = document.getElementById("gallery-status");
+      const tabsEl = document.getElementById("gallery-tabs");
 
       const isStale = () =>
         requestId !== galleryRequestId ||
@@ -1286,6 +1387,7 @@
       }
 
       if (!isStale()) {
+        tabsEl.innerHTML = "";
         statusEl.textContent = "404 Not Found";
       }
     }
@@ -1303,9 +1405,13 @@
         "gallery-video-btn"
       );
 
+      const tabsEl = document.getElementById("gallery-tabs");
+
       const gridEl = document.getElementById("gallery-grid");
 
       const statusEl = document.getElementById("gallery-status");
+
+      tabsEl.innerHTML = "";
 
       gridEl.innerHTML = "";
 
@@ -1578,6 +1684,13 @@
       </button>
 
     </div>
+
+    <!-- ページ番号タブ -->
+    <div
+      class="gallery-tabs"
+      id="gallery-tabs"
+      aria-label="ページ切り替え"
+    ></div>
 
     <p
       class="gallery-status"
