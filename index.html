@@ -476,17 +476,20 @@
 
     const FOLDER_REGEX = {
       image: /^pictures_(\d+)$/i,
-      video: /^video_(\d+)$/i
+      video: /^video_(\d+)$/i,
+      manga: /^manga_(\d+)$/i
     };
 
     const FOLDER_PREFIX = {
       image: "pictures_",
-      video: "video_"
+      video: "video_",
+      manga: "manga_"
     };
 
     const MANIFEST_NAME = {
       image: "images.json",
-      video: "videos.json"
+      video: "videos.json",
+      manga: "manga.json"
     };
 
     const HOLD_DURATION_MS = 10000;
@@ -501,12 +504,14 @@
 
     const currentGalleryPage = {
       image: 1,
-      video: 1
+      video: 1,
+      manga: 1
     };
 
     const cachedRemoteMedia = {
       image: null,
-      video: null
+      video: null,
+      manga: null
     };
 
     let currentViewerImages = [];
@@ -662,7 +667,6 @@
         "card3-desc"
       );
     }
-
     /* フォルダ名のソート (pictures_1, pictures_2, ..., pictures_10) */
 
     function sortFolderNames(names) {
@@ -961,10 +965,10 @@
 
       renderGalleryTabs(type, totalPages, page, folderMap);
 
-      if (type === "image") {
-        renderGallery(pageGroups);
-      } else {
+      if (type === "video") {
         renderVideoGallery(pageGroups);
+      } else {
+        renderGallery(pageGroups);
       }
     }
 
@@ -1109,6 +1113,7 @@
         gridEl.appendChild(item);
       }
     }
+
     /* 指定フォルダ内のメディア取得 (マニフェスト -> ディレクトリ一覧 -> GitHub API) */
 
     async function fetchMediaFromManifest(type, folderName) {
@@ -1124,7 +1129,7 @@
         throw new Error("Invalid manifest");
       }
 
-      const extRegex = type === "image" ? IMAGE_EXT_REGEX : VIDEO_EXT_REGEX;
+      const extRegex = type === "video" ? VIDEO_EXT_REGEX : IMAGE_EXT_REGEX;
 
       return list
         .filter(
@@ -1161,7 +1166,7 @@
         doc.querySelectorAll("a[href]")
       );
 
-      const extRegex = type === "image" ? IMAGE_EXT_REGEX : VIDEO_EXT_REGEX;
+      const extRegex = type === "video" ? VIDEO_EXT_REGEX : IMAGE_EXT_REGEX;
       const items = [];
 
       for (const a of links) {
@@ -1212,7 +1217,7 @@
         throw new Error("Not a directory");
       }
 
-      const extRegex = type === "image" ? IMAGE_EXT_REGEX : VIDEO_EXT_REGEX;
+      const extRegex = type === "video" ? VIDEO_EXT_REGEX : IMAGE_EXT_REGEX;
 
       return items
         .filter(
@@ -1259,10 +1264,16 @@
       }
 
       const data = await res.json();
+      const manifestKeyMap = {
+        image: "pictures",
+        video: "videos",
+        manga: "manga"
+      };
+      const manifestKey = manifestKeyMap[type];
       const rawList = Array.isArray(data)
         ? data
-        : (data && Array.isArray(data[type === "image" ? "pictures" : "videos"])
-          ? data[type === "image" ? "pictures" : "videos"]
+        : (data && Array.isArray(data[manifestKey])
+          ? data[manifestKey]
           : []);
 
       const regex = FOLDER_REGEX[type];
@@ -1431,7 +1442,7 @@
       }
     }
 
-    /* 画像・動画モード切り替え */
+    /* 画像・動画・漫画モード切り替え */
 
     function switchGalleryType(type) {
       currentGalleryType = type;
@@ -1442,6 +1453,10 @@
 
       const videoButton = document.getElementById(
         "gallery-video-btn"
+      );
+
+      const mangaButton = document.getElementById(
+        "gallery-manga-btn"
       );
 
       const tabsEl = document.getElementById("gallery-tabs");
@@ -1456,20 +1471,11 @@
 
       statusEl.textContent = "";
 
-      if (type === "image") {
-        imageButton.classList.add("active");
+      imageButton.classList.toggle("active", type === "image");
+      videoButton.classList.toggle("active", type === "video");
+      mangaButton.classList.toggle("active", type === "manga");
 
-        videoButton.classList.remove("active");
-
-        loadGalleryMedia("image");
-
-      } else {
-        videoButton.classList.add("active");
-
-        imageButton.classList.remove("active");
-
-        loadGalleryMedia("video");
-      }
+      loadGalleryMedia(type);
     }
 
     /* ギャラリーモードの切り替え */
@@ -1701,7 +1707,7 @@
   <!-- ギャラリーモード -->
   <div id="gallery-view">
 
-    <!-- 画像・動画切り替え -->
+    <!-- 画像・動画・漫画切り替え -->
     <div class="gallery-mode-switch">
 
       <button
@@ -1720,6 +1726,15 @@
         onclick="switchGalleryType('video')"
       >
         ▶ 動画
+      </button>
+
+      <button
+        type="button"
+        class="gallery-mode-btn"
+        id="gallery-manga-btn"
+        onclick="switchGalleryType('manga')"
+      >
+        📖 漫画
       </button>
 
     </div>
