@@ -296,6 +296,25 @@
       display: block;
     }
 
+    /* サムネイル上部のファイル名枠 */
+    .gallery-item-name {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 6px 8px;
+      color: #ffffff;
+      background: rgba(0, 0, 0, 0.55);
+      font-size: 12px;
+      font-weight: bold;
+      line-height: 1.3;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      pointer-events: none;
+      z-index: 1;
+    }
+
     /* 動画サムネイル */
     .gallery-video-item {
       cursor: pointer;
@@ -983,6 +1002,16 @@
 
         item.appendChild(img);
 
+        const nameLabel = document.createElement("span");
+
+        nameLabel.className = "gallery-item-name";
+
+        nameLabel.textContent = group.name || "";
+
+        nameLabel.title = group.name || "";
+
+        item.appendChild(nameLabel);
+
         if (group.images.length > 1) {
           const count = document.createElement("span");
 
@@ -1052,6 +1081,16 @@
         item.appendChild(video);
 
         item.appendChild(playIcon);
+
+        const nameLabel = document.createElement("span");
+
+        nameLabel.className = "gallery-item-name";
+
+        nameLabel.textContent = group.name || "";
+
+        nameLabel.title = group.name || "";
+
+        item.appendChild(nameLabel);
 
         if (group.images.length > 1) {
           const count = document.createElement("span");
