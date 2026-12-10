@@ -467,6 +467,7 @@
       }
     }
   </style>
+
   <script>
     const GITHUB_REPO = "yuto-star0721/how-to-make-okazu";
 
@@ -500,6 +501,7 @@
     let isGalleryMode = false;
     let currentGalleryType = "image";
     let galleryRequestId = 0;
+    let gallerySearchQuery = "";
 
     const currentGalleryPage = {
       image: 1,
@@ -521,13 +523,50 @@
       window.open(url, "_blank", "noopener,noreferrer");
     }
 
+    function applyGallerySearch(query) {
+      gallerySearchQuery = query;
+      currentGalleryPage[currentGalleryType] = 1;
+
+      if (
+        cachedRemoteMedia[currentGalleryType] &&
+        cachedRemoteMedia[currentGalleryType].size > 0
+      ) {
+        renderCurrentGallery(
+          currentGalleryType,
+          cachedRemoteMedia[currentGalleryType]
+        );
+      }
+    }
+
     function handleSearch() {
       const searchInput = document.querySelector(".search-input");
       const searchWord = searchInput.value.trim().toLowerCase();
 
       if (searchWord === "i want to watch it more") {
+        searchInput.value = "";
+        gallerySearchQuery = "";
         toggleGalleryMode();
+        return;
       }
+
+      if (isGalleryMode) {
+        applyGallerySearch(searchWord);
+      }
+    }
+
+    function handleSearchInput() {
+      if (!isGalleryMode) {
+        return;
+      }
+
+      const searchInput = document.querySelector(".search-input");
+      const searchWord = searchInput.value.trim().toLowerCase();
+
+      if (searchWord === "i want to watch it more") {
+        return;
+      }
+
+      applyGallerySearch(searchWord);
     }
 
     async function copyToClipboard(text, btn) {
@@ -598,9 +637,14 @@
     }
 
     function showNotFound() {
+      const searchSection = document.querySelector(".search-section");
       const mainUi = document.getElementById("main-ui");
       const galleryView = document.getElementById("gallery-view");
       const notFoundView = document.getElementById("not-found-view");
+
+      if (searchSection) {
+        searchSection.style.display = "none";
+      }
 
       if (mainUi) {
         mainUi.style.display = "none";
@@ -883,6 +927,28 @@
         });
     }
 
+    /* ギャラリー検索フィルタリング */
+
+    function filterGalleryGroups(groups, query) {
+      if (!query) {
+        return groups;
+      }
+
+      const tokens = query
+        .toLowerCase()
+        .split(/\s+/)
+        .filter(Boolean);
+
+      if (tokens.length === 0) {
+        return groups;
+      }
+
+      return groups.filter((group) => {
+        const title = (group.name || "").toLowerCase();
+        return tokens.every((token) => title.includes(token));
+      });
+    }
+
     /* ページ番号タブ描画 (1, 2, 3, ...) */
 
     function renderGalleryTabs(type, totalPages, currentPage, folderMap) {
@@ -919,7 +985,7 @@
       }
     }
 
-    /* 画像・動画ギャラリー共通描画 (ページング対応) */
+    /* 画像・動画ギャラリー共通描画 (ページング・検索対応) */
 
     function renderCurrentGallery(type, folderMap) {
       const gridEl = document.getElementById("gallery-grid");
@@ -941,7 +1007,16 @@
         return;
       }
 
-      const groups = groupGalleryMedia(items);
+      const allGroups = groupGalleryMedia(items);
+      const groups = filterGalleryGroups(allGroups, gallerySearchQuery);
+
+      if (groups.length === 0) {
+        gridEl.innerHTML = "";
+        tabsEl.innerHTML = "";
+        statusEl.textContent = "一致する項目が見つかりませんでした。";
+        return;
+      }
+
       const totalPages = Math.max(
         1,
         Math.ceil(groups.length / GALLERY_ITEMS_PER_PAGE)
@@ -1498,6 +1573,13 @@
       } else {
         galleryRequestId++;
 
+        gallerySearchQuery = "";
+
+        const searchInput = document.querySelector(".search-input");
+        if (searchInput) {
+          searchInput.value = "";
+        }
+
         closeImageViewer();
 
         galleryView.style.display = "none";
@@ -1589,28 +1671,29 @@
 
   <p id="not-found-view" class="not-found">404 Not Found</p>
 
+  <!-- 検索欄 -->
+  <div class="search-section">
+
+    <input
+      type="search"
+      class="search-input"
+      placeholder="検索ワードを入力..."
+      aria-label="検索ワードを入力"
+      oninput="handleSearchInput()"
+      onkeydown="if (event.key === 'Enter') handleSearch()"
+    >
+
+    <button
+      type="button"
+      class="search-btn"
+      onclick="handleSearch()"
+    >
+      検索
+    </button>
+
+  </div>
+
   <div id="main-ui">
-
-    <!-- 検索欄 -->
-    <div class="search-section">
-
-      <input
-        type="search"
-        class="search-input"
-        placeholder="検索ワードを入力..."
-        aria-label="検索ワードを入力"
-        onkeydown="if (event.key === 'Enter') handleSearch()"
-      >
-
-      <button
-        type="button"
-        class="search-btn"
-        onclick="handleSearch()"
-      >
-        検索
-      </button>
-
-    </div>
 
     <div class="card-grid">
 
