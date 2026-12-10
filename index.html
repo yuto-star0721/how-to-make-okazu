@@ -467,7 +467,6 @@
       }
     }
   </style>
-
   <script>
     const GITHUB_REPO = "yuto-star0721/how-to-make-okazu";
 
@@ -817,7 +816,7 @@
           const key = `${folderPrefix}single:${item.name}`;
 
           groups.set(key, {
-            name: item.name,
+            name: item.name.replace(/\.[^.]+$/, ""),
             folder: item.folder || "",
             images: [item]
           });
@@ -838,7 +837,7 @@
 
         if (!groups.has(key)) {
           groups.set(key, {
-            name: baseName + match[3],
+            name: baseName,
             folder: item.folder || "",
             images: []
           });
