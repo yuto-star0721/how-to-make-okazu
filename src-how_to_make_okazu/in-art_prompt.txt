@@ -26,3 +26,9 @@ unrealistically large buttocks,
 inflated breasts, 
 inflated buttocks
 [[/copy]]
+
+ネガティブプロンプト
+
+[[copy]]
+bad anatomy, bad proportions, deformed, distorted, malformed,  extra limbs, missing limbs, bad hands, extra fingers, missing fingers, fused fingers,  mutated body, twisted limbs, incorrect joints, unnatural posture,  distorted face, asymmetrical face, oversized eyes, exaggerated facial features,  childlike features, juvenile, babyish, chibi, underaged, child, loli,  short stature, petite frame, slight build, undeveloped body,  low detail, blurry, flat shading, oversaturated, harsh contrast,  thick lines, bold outline, chunky lineart,  watercolor, painterly, oil painting, acrylic, pastel, sketch,  western animation, comic book, disney, pixar, chibi style, 3d, render
+[[/copy]]
