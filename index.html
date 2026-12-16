@@ -72,13 +72,6 @@
       background-color: #1d4ed8;
     }
 
-    .main-search-status {
-      display: none;
-      margin: 0 0 16px;
-      font-size: 14px;
-      color: #475569;
-    }
-
     .card-grid {
       display: grid;
       grid-template-columns: 300px minmax(0, 1fr);
@@ -638,46 +631,6 @@
       window.open(url, "_blank", "noopener,noreferrer");
     }
 
-    function applyMainSearch(query) {
-      const cards = document.querySelectorAll("#main-ui .card");
-      const statusEl = document.getElementById("main-search-status");
-      const tokens = query
-        .toLowerCase()
-        .split(/\s+/)
-        .filter(Boolean);
-
-      if (tokens.length === 0) {
-        for (const card of cards) {
-          card.style.display = "";
-        }
-        if (statusEl) {
-          statusEl.style.display = "none";
-          statusEl.textContent = "";
-        }
-        return;
-      }
-
-      let visibleCount = 0;
-      for (const card of cards) {
-        const text = (card.textContent || "").toLowerCase();
-        const matched = tokens.every((token) => text.includes(token));
-        card.style.display = matched ? "" : "none";
-        if (matched) {
-          visibleCount++;
-        }
-      }
-
-      if (statusEl) {
-        if (visibleCount === 0) {
-          statusEl.style.display = "block";
-          statusEl.textContent = "一致するカードが見つかりませんでした。";
-        } else {
-          statusEl.style.display = "none";
-          statusEl.textContent = "";
-        }
-      }
-    }
-
     function applyGallerySearch(query) {
       gallerySearchQuery = query;
       currentGalleryPage[currentGalleryType] = 1;
@@ -700,19 +653,20 @@
       if (searchWord === "i want to watch it more") {
         searchInput.value = "";
         gallerySearchQuery = "";
-        applyMainSearch("");
         toggleGalleryMode();
         return;
       }
 
       if (isGalleryMode) {
         applyGallerySearch(searchWord);
-      } else {
-        applyMainSearch(searchWord);
       }
     }
 
     function handleSearchInput() {
+      if (!isGalleryMode) {
+        return;
+      }
+
       const searchInput = document.querySelector(".search-input");
       const searchWord = searchInput.value.trim().toLowerCase();
 
@@ -720,11 +674,7 @@
         return;
       }
 
-      if (isGalleryMode) {
-        applyGallerySearch(searchWord);
-      } else {
-        applyMainSearch(searchWord);
-      }
+      applyGallerySearch(searchWord);
     }
 
     async function copyToClipboard(text, btn) {
@@ -2072,8 +2022,6 @@
   </div>
 
   <div id="main-ui">
-
-    <p id="main-search-status" class="main-search-status"></p>
 
     <div class="card-grid">
 
